@@ -1,0 +1,44 @@
+{
+  "categories": [
+    {
+      "id": "internation_moviz",
+      "name": "Internation Moviz",
+      "channels": [
+        { "name": "36 TV Huacho", "url": "https://live-evg10.tv360.bitel.com.pe/bitel/36tvSRT/playlist.m3u8", "dir": "West" },
+        { "name": "DHE (1080p)", "url": "http://15.204.246.24:8080/DHEHD/index.m3u8", "dir": "East" }
+      ]
+    },
+    {
+      "id": "international_news",
+      "name": "International News",
+      "channels": [
+        { "name": "cmac1", "url": "https://reflect-vod-cmac.cablecast.tv/live-11/live/stream-1/live.m3u8", "dir": "NW" }
+      ]
+    },
+    {
+      "id": "nur",
+      "name": "Nur",
+      "channels": [
+        { "name": "Dating UK DK", "url": "https://jmp2.uk/plu-692edc78d52ea9e4858cf78f.m3u8", "dir": "NE" },
+        { "name": "Dating UK", "url": "https://jmp2.uk/plu-692edd6bdb8695f63e14f3b9.m3u8", "dir": "East" },
+        { "name": "Dating Disasters", "url": "https://jmp2.uk/plu-651f239d9c7aeb0008286823.m3u8", "dir": "North" },
+        { "name": "MTV Dating (United States) CA", "url": "https://jmp2.uk/plu-64f8a0c230ab3300084369b8.m3u8", "dir": "North" },
+        { "name": "MTV Dating (United States) LatAm", "url": "https://jmp2.uk/plu-6851b909954170e0128bc71d.m3u8", "dir": "NE" }
+      ]
+    },
+    {
+      "id": "informative",
+      "name": "Informative",
+      "channels": [
+        { "name": "Docubay", "url": "https://cc-mgr91yrk4pehy.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-mgr91yrk4pehy/playlist.m3u8", "dir": "South" }
+      ]
+    },
+    {
+      "id": "unrated",
+      "name": "Unrated",
+      "channels": [
+        { "name": "Stingray Pop Adult", "url": "https://lotus.stingray.com/manifest/ose-104ads-montreal/samsungtvplus/master.m3u8", "dir": "South" }
+      ]
+    }
+  ]
+}

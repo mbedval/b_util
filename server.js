@@ -1,6 +1,7 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const { Readable } = require('stream');
 const { getFilesForFolder, generateFilesJs, FOLDERS, FOLDER_MAP } = require('./generate');
 
 // LiveReload Setup
@@ -17,7 +18,7 @@ liveReloadServer.watch([
 ]);
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 // Connect LiveReload middleware (injects script tag dynamically into served pages)
 app.use(connectLiveReload());
@@ -129,6 +130,77 @@ app.get('/api/files/scan', (req, res) => {
     res.json(files);
   } catch (e) {
     res.status(500).json({ error: e.message });
+  }
+});
+
+// Local HLS proxy fallback for streams whose origin/redirect lacks CORS headers
+app.get('/api/hls-proxy', async (req, res) => {
+  const targetUrl = req.query.url;
+  if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
+    return res.status(400).json({ error: 'Invalid or missing url query parameter' });
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(targetUrl);
+  } catch (e) {
+    return res.status(400).json({ error: 'Malformed URL' });
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'localhost' || host === '::1' || /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) {
+    return res.status(403).json({ error: 'Private or loopback hosts are not allowed' });
+  }
+
+  try {
+    const upstream = await fetch(parsed.href, {
+      redirect: 'follow',
+      signal: AbortSignal.timeout(30000)
+    });
+
+    if (!upstream.ok) {
+      return res.status(upstream.status).send(`Upstream error: ${upstream.status}`);
+    }
+
+    const contentType = upstream.headers.get('content-type') || '';
+    const baseUrl = upstream.url || parsed.href;
+    const isPlaylist = /mpegurl/i.test(contentType) || /\.m3u8(\?|$)/i.test(baseUrl);
+
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'no-cache');
+
+    if (isPlaylist) {
+      const text = await upstream.text();
+      const toProxy = rel => `/api/hls-proxy?url=${encodeURIComponent(new URL(rel, baseUrl).href)}`;
+      const rewritten = text
+        .split(/\r?\n/)
+        .map(line => {
+          const trimmed = line.trim();
+          if (!trimmed) return line;
+          if (trimmed.startsWith('#')) {
+            return line.replace(/URI="([^"]+)"/g, (_, uri) => `URI="${toProxy(uri)}"`);
+          }
+          return toProxy(trimmed);
+        })
+        .join('\n');
+
+      res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
+      return res.send(rewritten);
+    }
+
+    if (contentType) res.setHeader('Content-Type', contentType);
+    if (upstream.body) {
+      const nodeStream = Readable.fromWeb(upstream.body);
+      nodeStream.on('error', () => {
+        if (!res.headersSent) res.status(502).end();
+        else res.end();
+      });
+      return nodeStream.pipe(res);
+    }
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    return res.send(buf);
+  } catch (e) {
+    return res.status(502).json({ error: e.message });
   }
 });
 

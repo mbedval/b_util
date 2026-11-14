@@ -28,6 +28,10 @@
       "name": "📺 Live Television",
       "enabled": true
     },
+    "internationalTV": {
+      "name": "🌍 International TV",
+      "enabled": true
+    },
     "iptv": {
       "name": "📡 IP TV",
       "enabled": true

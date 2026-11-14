@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
     <meta name="google" content="notranslate">
+    <meta name="referrer" content="no-referrer">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Television</title>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script src="tv-recorder.js"></script>
     <style>
         :root {
             --wood-dark:  #2e1a15;
@@ -287,6 +289,10 @@
         }
         .panel-btn:hover  { background: radial-gradient(circle at center, #505050, #2a2a2a); color:#fff; }
         .panel-btn:active { transform:scale(0.9); box-shadow:0 1px 2px rgba(0,0,0,0.9); }
+        .panel-btn:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+        .panel-btn.sub-active { border-color: #00ff66; color: #00ff66; box-shadow: 0 0 8px rgba(0, 255, 102, 0.35); }
+        .panel-btn.rec-active { background: linear-gradient(135deg, #dc2626, #991b1b) !important; border-color: #fca5a5 !important; color: #ffffff !important; box-shadow: 0 0 12px rgba(239, 68, 68, 0.75); animation: recPulse 1s ease-in-out infinite; }
+        @keyframes recPulse { 0%, 100% { box-shadow: 0 0 8px rgba(239, 68, 68, 0.65); } 50% { box-shadow: 0 0 16px rgba(239, 68, 68, 1); } }
 
         /* Speaker */
         .tv-speaker {
@@ -591,15 +597,23 @@
 
                     <!-- Controls Toolbar: Power, Fullscreen, Volume +, Volume -, Filter -->
                     <div class="tv-power-block" style="display:flex; flex-direction:column; align-items:center; gap:6px; width:100%;">
-                        <!-- Top Row: Power & Fullscreen -->
-                        <div style="display:flex; flex-direction:row; align-items:center; justify-content:center; gap:6px; width:100%;">
+                        <!-- Top Row: Power, Fullscreen, JPG, Record WebP -->
+                        <div style="display:flex; flex-direction:row; align-items:center; justify-content:center; gap:4px; width:100%;">
                             <div style="display:flex; flex-direction:column; align-items:center;">
                                 <div class="power-led" id="power-led"></div>
-                                <button class="power-btn" id="power-btn" title="Power [Space]" style="width:34px; height:34px; font-size:0.85rem;">&#9211;</button>
+                                <button class="power-btn" id="power-btn" title="Power [Space]" style="width:32px; height:32px; font-size:0.8rem;">&#9211;</button>
                             </div>
-                            <button class="panel-btn" id="fullscreen-btn" title="Enter Fullscreen Video Mode" style="display:flex; align-items:center; justify-content:center; gap:3px; height: 30px; padding: 0 8px; font-size: 0.55rem; text-transform: uppercase; font-weight: 800; border-radius: 6px; background: linear-gradient(135deg, #059669, #047857); color: #ffffff; border: 1px solid #10b981; cursor: pointer;">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+                            <button class="panel-btn" id="fullscreen-btn" title="Enter Fullscreen Video Mode [F]" style="display:flex; align-items:center; justify-content:center; gap:2px; height: 28px; width: auto; padding: 0 5px; font-size: 0.5rem; text-transform: uppercase; font-weight: 800; border-radius: 6px; background: linear-gradient(135deg, #059669, #047857); color: #ffffff; border: 1px solid #10b981; cursor: pointer;">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
                                 <span>FULL</span>
+                            </button>
+                            <button class="panel-btn" id="snap-btn" title="Capture Screenshot (JPG) [P]" style="display:flex; align-items:center; justify-content:center; gap:2px; height: 28px; width: auto; padding: 0 5px; font-size: 0.5rem; text-transform: uppercase; font-weight: 800; border-radius: 6px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #ffffff; border: 1px solid #60a5fa; cursor: pointer;">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                                <span>JPG</span>
+                            </button>
+                            <button class="panel-btn" id="record-btn" title="Record Stream to WebP [R]" style="display:flex; align-items:center; justify-content:center; gap:3px; height: 28px; width: auto; padding: 0 5px; font-size: 0.5rem; text-transform: uppercase; font-weight: 800; border-radius: 6px; background: linear-gradient(135deg, #b91c1c, #7f1d1d); color: #ffffff; border: 1px solid #f87171; cursor: pointer;">
+                                <span style="width:7px; height:7px; border-radius:50%; background:#fca5a5; display:inline-block;"></span>
+                                <span id="record-btn-label">REC</span>
                             </button>
                         </div>
 
@@ -615,6 +629,7 @@
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
                             </button>
                             <button class="panel-btn" id="filter-btn" title="Cycle Screen Filter (Normal/B&W/Sepia)" style="height: 26px; padding: 0 5px; font-size: 0.52rem; text-transform: uppercase; font-weight: 800; border-radius: 6px; letter-spacing: 0.5px;">Filter</button>
+                            <button class="panel-btn" id="subtitle-btn" title="Subtitles Unavailable" disabled style="width: auto; height: 26px; padding: 0 6px; font-size: 0.52rem; text-transform: uppercase; font-weight: 800; border-radius: 6px; letter-spacing: 0.5px;">CC</button>
                         </div>
                     </div>
                 </div>
@@ -625,7 +640,7 @@
     </div>
 
     <div class="key-hint">
-        [Space] Power &nbsp;&#183;&nbsp; [&#8592;&#8594;] Channel &nbsp;&#183;&nbsp; [&#8593;&#8595;] Volume &nbsp;&#183;&nbsp; [F] Full Screen &nbsp;&#183;&nbsp; [M] Mute &nbsp;&#183;&nbsp; Click brand card to tune
+        [Space] Power &nbsp;&#183;&nbsp; [&#8592;&#8594;] Channel &nbsp;&#183;&nbsp; [&#8593;&#8595;] Volume &nbsp;&#183;&nbsp; [F] Full Screen &nbsp;&#183;&nbsp; [M] Mute &nbsp;&#183;&nbsp; [C] Subtitles &nbsp;&#183;&nbsp; [P] Capture JPG &nbsp;&#183;&nbsp; [R] Record WebP &nbsp;&#183;&nbsp; Click brand card to tune
     </div>
 
     <script>
@@ -652,7 +667,7 @@
             { "name": "Times Now Navbharat", "url": "https://raw.githubusercontent.com/amazeyourself/adaptive-streams/refs/heads/main/streams/in/YuppTV/TimesNowNavbharat.m3u8", "dir": "SW", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/Times_Now_Navbharat.png" },
             { "name": "DD News", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/0811cd8c37ca4c409d5385a6cd2fa18b/index.m3u8", "dir": "NW", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/DD_News.png" },
             { "name": "TV9 Bharatvarsh", "url": "https://dyjmyiv3bp2ez.cloudfront.net/pub-iotv9hinjzgtpe/liveabr/playlist.m3u8", "dir": "NE", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/TV9_Bharatvarsh.png" },
-            { "name": "Republic Hindi", "url": "http://tvsen5.aynascope.net/REPUBLIC_TV/index.m3u8", "dir": "West", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/Republic_Bharat.png" }
+            { "name": "Republic Hindi", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/7e8b490d6b9c4013a3e3e874aa352212/index.m3u8", "dir": "West", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/Republic_Bharat.png" }
           ]
         },
         {
@@ -670,14 +685,20 @@
             { "name": "Global Fashion", "url": "https://pubgfc.teleosmedia.com/linear/globalfashionchannel/globalfashionchannel/playlist.m3u8", "dir": "NE", "logo": "👗" },
             { "name": "FashionTV Paris", "url": "https://edge-fast3.evrideo.tv/bfdbb576-83f7-11f0-9f89-0200170e3e04_1000028043_HLS/manifest.m3u8", "dir": "SE", "logo": "👜" },
             { "name": "FashionBox", "url": "https://dash2.antik.sk/live/test_fashionbox_medium_atk/playlist.m3u8", "dir": "SW", "logo": "👠" },
-            { "name": "FashionTV Secrets", "url": "https://ssai.aniview.com/api/v1/hls/stream.m3u8?AVS_SSAIID=67c0c39764ad6f7dab07aa0b&AV_CLIENT_SECTION=ftv_secrets&content_livestream=1", "dir": "NW", "logo": "💄" }
+            { "name": "FashionTV Secrets", "url": "https://ssai.aniview.com/api/v1/hls/stream.m3u8?AVS_SSAIID=67c0c39764ad6f7dab07aa0b&AV_CLIENT_SECTION=ftv_secrets&content_livestream=1", "dir": "NW", "logo": "💄" },
+            { "name": "Kaloopy TV (1080p)", "url": "https://kaloopy-live.b-cdn.net/hls/live.m3u8", "dir": "North", "logo": "https://vcz-kapang-tv.b-cdn.net/files/thumbs/2026/05/06/1778037346ayAfpsWIMj-300x300-square.png" }
           ]
         },
         {
           "id": "english_news",
           "name": "English News",
           "channels": [
-            { "name": "WION", "url": "http://vg-zeefta.akamaized.net/ptnr-yupptv/title-wion/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/20c3c0d9-0256-43fe-bca6-70fdd490b957/main.m3u8", "dir": "NE", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/WION.png" }
+            { "name": "WION", "url": "http://vg-zeefta.akamaized.net/ptnr-yupptv/title-wion/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/20c3c0d9-0256-43fe-bca6-70fdd490b957/main.m3u8", "dir": "NE", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/WION.png" },
+            { "name": "Republic World", "url": "https://samsung-republictv.amagi.tv/ts-ap-s1-n1/playlist/samsungin-republictv-samsungindia/playlist.m3u8", "dir": "SW", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/Republic_TV.png" },
+            { "name": "Bloomber Asia", "url": "https://www.bloomberg.com/media-manifest/streams/asia.m3u8", "dir": "East", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/Bloomberg_TV.png" },
+            { "name": "Bloomber USA", "url": "http://23.237.104.106:8080/USA_BLOOMBERG/index.m3u8", "dir": "West", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/Bloomberg_TV.png" },
+            { "name": "CNBC UK", "url": "https://amg01079-nbcuuk-amg01079c2-samsung-gb-1258.playouts.now.amagi.tv/playlist.m3u8", "dir": "NW", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/CNBC_TV18.png" },
+            { "name": "CNN News18", "url": "https://n18syndication.akamaized.net/bpk-tv/CNN_News18_NW18_MOB/output01/master.m3u8", "dir": "NE", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/CNN_News18.png" }
           ]
         },
         {
@@ -860,6 +881,9 @@
                 clearTimeout(playTimeoutId);
                 playTimeoutId = null;
             }
+            if (typeof webpRecorder !== 'undefined' && webpRecorder && webpRecorder.isRecording()) {
+                webpRecorder.stop();
+            }
 
             powerLed.classList.remove('on');
             stopStatic();
@@ -874,6 +898,7 @@
                 muteBtn.style.color = '';
                 muteBtn.style.borderColor = '';
             }
+            updateSubtitleButton();
             setTimeout(() => {
                 staticBurst.classList.remove('active');
                 screenOffLayer.classList.remove('hidden');
@@ -916,9 +941,13 @@
             hls.destroy(); 
             hls = null; 
         }
+        if (typeof webpRecorder !== 'undefined' && webpRecorder && webpRecorder.isRecording()) {
+            webpRecorder.stop();
+        }
         tvVideo.pause();
         tvVideo.removeAttribute('src');
         tvVideo.load();
+        updateSubtitleButton();
 
         curCh = idx;
         const channels = getActiveChannels();
@@ -938,13 +967,55 @@
             stopStatic();
 
             if (Hls.isSupported()) {
-                hls = new Hls({ maxMaxBufferLength: 10, lowLatencyMode: true, capLevelToPlayerSize: false });
-                hls.loadSource(ch.url);
-                hls.attachMedia(tvVideo);
-                hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                    tvVideo.volume = tvVolume;
-                    tvVideo.play().catch(() => {});
-                });
+                const startHls = (streamUrl, triedProxy = false) => {
+                    if (hls) {
+                        hls.destroy();
+                        hls = null;
+                    }
+                    hls = new Hls({
+                        maxBufferLength: 30,
+                        maxMaxBufferLength: 60,
+                        liveSyncDurationCount: 3,
+                        liveMaxLatencyDurationCount: 10,
+                        lowLatencyMode: false,
+                        capLevelToPlayerSize: false,
+                        abrEwmaDefaultEstimate: 10000000,
+                        fragLoadPolicy: {
+                            default: {
+                                maxTimeToFirstByteMs: 15000,
+                                maxLoadTimeMs: 30000,
+                                timeoutRetry: { maxNumRetry: 4, retryDelayMs: 500, maxRetryDelayMs: 4000 },
+                                errorRetry: { maxNumRetry: 4, retryDelayMs: 500, maxRetryDelayMs: 4000 }
+                            }
+                        }
+                    });
+                    hls.loadSource(streamUrl);
+                    hls.attachMedia(tvVideo);
+                    hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
+                        if (data && data.levels && data.levels.length > 1) {
+                            const bestIdx = getBestHlsLevelIndex(data.levels);
+                            if (bestIdx >= 0) {
+                                hls.startLevel = bestIdx;
+                                hls.nextLevel = bestIdx;
+                            }
+                        }
+                        tvVideo.volume = tvVolume;
+                        tvVideo.play().catch(() => {});
+                        updateSubtitleButton();
+                    });
+                    hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, updateSubtitleButton);
+                    hls.on(Hls.Events.SUBTITLE_TRACK_SWITCH, updateSubtitleButton);
+                    hls.on(Hls.Events.ERROR, (event, data) => {
+                        if (!data || !data.fatal) return;
+                        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !triedProxy) {
+                            const proxyBase = window.location.protocol.startsWith('http') ? '' : 'http://localhost:3000';
+                            startHls(proxyBase + '/api/hls-proxy?url=' + encodeURIComponent(ch.url), true);
+                        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                            hls.recoverMediaError();
+                        }
+                    });
+                };
+                startHls(ch.url, false);
             } else if (tvVideo.canPlayType('application/vnd.apple.mpegurl')) {
                 tvVideo.src = ch.url;
                 tvVideo.volume = tvVolume;
@@ -1024,9 +1095,226 @@
         }
     }
 
+    function getBestHlsLevelIndex(levels = hls && hls.levels) {
+        if (!levels || !levels.length) return -1;
+        let bestIdx = 0;
+        for (let i = 1; i < levels.length; i++) {
+            const cur = levels[i];
+            const best = levels[bestIdx];
+            if ((cur.height || 0) > (best.height || 0) ||
+                ((cur.height || 0) === (best.height || 0) && (cur.bitrate || 0) > (best.bitrate || 0))) {
+                bestIdx = i;
+            }
+        }
+        return bestIdx;
+    }
+
+    async function ensureBestHlsQuality() {
+        if (!tvOn || !tvVideo) return;
+        const bestIdx = getBestHlsLevelIndex();
+        if (bestIdx >= 0 && hls && hls.levels && hls.levels[bestIdx] && hls.levels[bestIdx].height && tvVideo.videoHeight < hls.levels[bestIdx].height) {
+            const targetHeight = hls.levels[bestIdx].height;
+            showBadge(`SWITCHING TO ${targetHeight}P HD...`);
+            hls.currentLevel = bestIdx;
+            await new Promise(resolve => {
+                let done = false;
+                const finish = () => {
+                    if (done) return;
+                    done = true;
+                    tvVideo.removeEventListener('resize', onResize);
+                    clearTimeout(timer);
+                    resolve();
+                };
+                const onResize = () => {
+                    if (tvVideo.videoHeight >= targetHeight) finish();
+                };
+                const timer = setTimeout(finish, 3500);
+                tvVideo.addEventListener('resize', onResize);
+                if (tvVideo.videoHeight >= targetHeight) finish();
+            });
+        }
+    }
+
+    async function captureScreenshot() {
+        if (!tvOn || !tvVideo || tvVideo.readyState < 1 || !tvVideo.videoWidth || !tvVideo.videoHeight) {
+            showBadge('NO VIDEO TO CAPTURE');
+            return;
+        }
+
+        await ensureBestHlsQuality();
+
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = tvVideo.videoWidth;
+            canvas.height = tvVideo.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+
+            const videoFilter = window.getComputedStyle(tvVideo).filter;
+            if (videoFilter && videoFilter !== 'none') {
+                ctx.filter = videoFilter;
+            }
+            ctx.drawImage(tvVideo, 0, 0, canvas.width, canvas.height);
+
+            const channels = getActiveChannels();
+            const ch = channels[curCh];
+            const slug = (ch && ch.name ? ch.name : 'tv_stream').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+            const filename = `${slug}_${canvas.width}x${canvas.height}_${stamp}.jpg`;
+
+            const triggerDownload = href => {
+                const a = document.createElement('a');
+                a.href = href;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                showBadge(`SAVED ${canvas.width}x${canvas.height}: ${filename}`);
+            };
+
+            if (canvas.toBlob) {
+                canvas.toBlob(blob => {
+                    if (!blob) {
+                        showBadge('CAPTURE FAILED');
+                        return;
+                    }
+                    const blobUrl = URL.createObjectURL(blob);
+                    triggerDownload(blobUrl);
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+                }, 'image/jpeg', 0.92);
+            } else {
+                triggerDownload(canvas.toDataURL('image/jpeg', 0.92));
+            }
+        } catch (err) {
+            console.error('Screenshot capture failed:', err);
+            showBadge('CAPTURE BLOCKED (CORS)');
+        } finally {
+            if (switchedToBest && hls) {
+                hls.currentLevel = -1;
+            }
+        }
+    }
+
+    function getSubtitleTracks() {
+        const hlsTracks = (hls && Array.isArray(hls.subtitleTracks)) ? hls.subtitleTracks : [];
+        const textTracks = tvVideo.textTracks
+            ? [...tvVideo.textTracks].filter(t => t.kind === 'subtitles' || t.kind === 'captions')
+            : [];
+        return { hlsTracks, textTracks, hasSubtitles: hlsTracks.length > 0 || textTracks.length > 0 };
+    }
+
+    function isSubtitlesOn() {
+        const { textTracks } = getSubtitleTracks();
+        if (hls && hls.subtitleDisplay !== false && hls.subtitleTrack >= 0) return true;
+        return textTracks.some(t => t.mode === 'showing');
+    }
+
+    function updateSubtitleButton() {
+        const btn = document.getElementById('subtitle-btn');
+        if (!btn) return;
+        const { hasSubtitles } = getSubtitleTracks();
+        if (!tvOn || !hasSubtitles) {
+            btn.disabled = true;
+            btn.classList.remove('sub-active');
+            btn.title = 'Subtitles Unavailable';
+            return;
+        }
+        btn.disabled = false;
+        if (isSubtitlesOn()) {
+            btn.classList.add('sub-active');
+            btn.title = 'Subtitles ON (Click to turn OFF) [C]';
+        } else {
+            btn.classList.remove('sub-active');
+            btn.title = 'Subtitles OFF (Click to turn ON) [C]';
+        }
+    }
+
+    function toggleSubtitles() {
+        if (!tvOn) return;
+        const { hlsTracks, textTracks, hasSubtitles } = getSubtitleTracks();
+        if (!hasSubtitles) {
+            showBadge('SUBTITLES UNAVAILABLE');
+            updateSubtitleButton();
+            return;
+        }
+
+        if (isSubtitlesOn()) {
+            if (hls) {
+                hls.subtitleTrack = -1;
+                hls.subtitleDisplay = false;
+            }
+            textTracks.forEach(t => { t.mode = 'disabled'; });
+            updateSubtitleButton();
+            showBadge('SUBTITLES OFF');
+            return;
+        }
+
+        let label = '';
+        if (hls && hlsTracks.length > 0) {
+            let targetIdx = hlsTracks.findIndex(t => t.default);
+            if (targetIdx < 0) targetIdx = hlsTracks.findIndex(t => /^en/i.test(t.lang || ''));
+            if (targetIdx < 0) targetIdx = 0;
+            hls.subtitleDisplay = true;
+            hls.subtitleTrack = targetIdx;
+            label = hlsTracks[targetIdx].name || hlsTracks[targetIdx].lang || '';
+        }
+
+        const hasShowingTextTrack = textTracks.some(t => t.mode === 'showing');
+        if (!hasShowingTextTrack && textTracks.length > 0) {
+            let targetTrack = textTracks.find(t => /^en/i.test(t.language || '')) || textTracks[0];
+            textTracks.forEach(t => { t.mode = (t === targetTrack) ? 'showing' : 'disabled'; });
+            if (!label) label = targetTrack.label || targetTrack.language || '';
+        }
+
+        updateSubtitleButton();
+        showBadge(label ? `SUBTITLES ON (${label.toUpperCase()})` : 'SUBTITLES ON');
+    }
+
+    if (tvVideo.textTracks) {
+        tvVideo.textTracks.addEventListener('addtrack', updateSubtitleButton);
+        tvVideo.textTracks.addEventListener('change', updateSubtitleButton);
+    }
+
+    const webpRecorder = window.TVWebpRecorder
+        ? window.TVWebpRecorder.createWebpRecorder({
+            video: tvVideo,
+            maxWidth: 1920,
+            quality: 0.92,
+            fps: 12,
+            beforeStart: ensureBestHlsQuality,
+            getChannelName: () => {
+                const channels = getActiveChannels();
+                return channels[curCh] ? channels[curCh].name : 'tv_stream';
+            },
+            onStatus: msg => showBadge(msg),
+            onStateChange: isRec => {
+                const btn = document.getElementById('record-btn');
+                const lbl = document.getElementById('record-btn-label');
+                if (btn) btn.classList.toggle('rec-active', isRec);
+                if (lbl) lbl.textContent = isRec ? 'STOP' : 'REC';
+            }
+        })
+        : null;
+
+    function toggleRecord() {
+        if (!tvOn) {
+            showBadge('POWER ON TV TO RECORD');
+            return;
+        }
+        if (webpRecorder) webpRecorder.toggle();
+    }
+
     document.getElementById('power-btn').addEventListener('click', togglePower);
     document.getElementById('filter-btn').addEventListener('click', cycleFilter);
+    document.getElementById('subtitle-btn').addEventListener('click', toggleSubtitles);
     document.getElementById('fullscreen-btn').addEventListener('click', toggleFullScreen);
+    document.getElementById('snap-btn').addEventListener('click', captureScreenshot);
+    document.getElementById('record-btn').addEventListener('click', toggleRecord);
     document.getElementById('vol-up-btn').addEventListener('click', () => changeVolume(0.05));
     document.getElementById('vol-down-btn').addEventListener('click', () => changeVolume(-0.05));
     document.getElementById('mute-btn').addEventListener('click', toggleMute);
@@ -1047,13 +1335,19 @@
                 e.preventDefault(); toggleFullScreen(); break;
             case 'm': case 'M':
                 e.preventDefault(); toggleMute(); break;
+            case 'c': case 'C':
+                e.preventDefault(); toggleSubtitles(); break;
+            case 'p': case 'P':
+                e.preventDefault(); document.getElementById('snap-btn').click(); break;
+            case 'r': case 'R':
+                e.preventDefault(); document.getElementById('record-btn').click(); break;
         }
     });
 
     // Attempt to load from JSON config dynamically
     async function loadExternalConfig() {
         try {
-            const res = await fetch('config/television.json');
+            const res = await fetch('config/television.json', { cache: 'no-store' });
             if (res.ok) {
                 const data = await res.json();
                 if (data && data.categories) {
