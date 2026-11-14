@@ -611,9 +611,12 @@
                                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
                                 <span>JPG</span>
                             </button>
-                            <button class="panel-btn" id="record-btn" title="Record Stream to WebP [R]" style="display:flex; align-items:center; justify-content:center; gap:3px; height: 28px; width: auto; padding: 0 5px; font-size: 0.5rem; text-transform: uppercase; font-weight: 800; border-radius: 6px; background: linear-gradient(135deg, #b91c1c, #7f1d1d); color: #ffffff; border: 1px solid #f87171; cursor: pointer;">
+                            <button class="panel-btn" id="record-btn" title="Record Stream (MP4) [R]" style="display:flex; align-items:center; justify-content:center; gap:3px; height: 28px; width: auto; padding: 0 5px; font-size: 0.5rem; text-transform: uppercase; font-weight: 800; border-radius: 6px; background: linear-gradient(135deg, #b91c1c, #7f1d1d); color: #ffffff; border: 1px solid #f87171; cursor: pointer;">
                                 <span style="width:7px; height:7px; border-radius:50%; background:#fca5a5; display:inline-block;"></span>
                                 <span id="record-btn-label">REC</span>
+                            </button>
+                            <button class="panel-btn" id="rec-format-btn" title="Recording Format: Switch MP4 / WEBM (Current: MP4)" style="display:flex; align-items:center; justify-content:center; height: 28px; width: auto; padding: 0 5px; font-size: 0.5rem; text-transform: uppercase; font-weight: 800; border-radius: 6px; background: linear-gradient(135deg, #334155, #1e293b); color: #38bdf8; border: 1px solid #38bdf8; cursor: pointer;">
+                                <span id="rec-format-label">MP4</span>
                             </button>
                         </div>
 
@@ -881,7 +884,9 @@
                 clearTimeout(playTimeoutId);
                 playTimeoutId = null;
             }
-            if (typeof webpRecorder !== 'undefined' && webpRecorder && webpRecorder.isRecording()) {
+            if (typeof videoRecorder !== 'undefined' && videoRecorder && videoRecorder.isRecording()) {
+                videoRecorder.stop();
+            } else if (typeof webpRecorder !== 'undefined' && webpRecorder && webpRecorder.isRecording()) {
                 webpRecorder.stop();
             }
 
@@ -941,7 +946,9 @@
             hls.destroy(); 
             hls = null; 
         }
-        if (typeof webpRecorder !== 'undefined' && webpRecorder && webpRecorder.isRecording()) {
+        if (typeof videoRecorder !== 'undefined' && videoRecorder && videoRecorder.isRecording()) {
+            videoRecorder.stop();
+        } else if (typeof webpRecorder !== 'undefined' && webpRecorder && webpRecorder.isRecording()) {
             webpRecorder.stop();
         }
         tvVideo.pause();
@@ -1111,6 +1118,7 @@
 
     async function ensureBestHlsQuality() {
         if (!tvOn || !tvVideo) return;
+        if (tvVideo.volume === 0) tvVideo.volume = 0.8;
         const bestIdx = getBestHlsLevelIndex();
         if (bestIdx >= 0 && hls && hls.levels && hls.levels[bestIdx] && hls.levels[bestIdx].height && tvVideo.videoHeight < hls.levels[bestIdx].height) {
             const targetHeight = hls.levels[bestIdx].height;
@@ -1280,12 +1288,11 @@
         tvVideo.textTracks.addEventListener('change', updateSubtitleButton);
     }
 
-    const webpRecorder = window.TVWebpRecorder
-        ? window.TVWebpRecorder.createWebpRecorder({
+    const savedRecFormat = localStorage.getItem('tv_record_format') || 'mp4';
+    const videoRecorder = (window.TVVideoRecorder || window.TVWebpRecorder)
+        ? (window.TVVideoRecorder || window.TVWebpRecorder).createVideoRecorder({
             video: tvVideo,
-            maxWidth: 1920,
-            quality: 0.92,
-            fps: 12,
+            defaultFormat: savedRecFormat,
             beforeStart: ensureBestHlsQuality,
             getChannelName: () => {
                 const channels = getActiveChannels();
@@ -1295,18 +1302,44 @@
             onStateChange: isRec => {
                 const btn = document.getElementById('record-btn');
                 const lbl = document.getElementById('record-btn-label');
+                const fmtBtn = document.getElementById('rec-format-btn');
                 if (btn) btn.classList.toggle('rec-active', isRec);
                 if (lbl) lbl.textContent = isRec ? 'STOP' : 'REC';
+                if (fmtBtn) fmtBtn.disabled = isRec;
             }
         })
         : null;
+
+    function updateRecFormatUI(fmt) {
+        const lbl = document.getElementById('rec-format-label');
+        const btn = document.getElementById('record-btn');
+        const fmtBtn = document.getElementById('rec-format-btn');
+        const upper = (fmt || 'mp4').toUpperCase();
+        if (lbl) lbl.textContent = upper;
+        if (btn) btn.title = `Record Stream (${upper}) [R]`;
+        if (fmtBtn) fmtBtn.title = `Recording Format: Switch MP4 / WEBM (Current: ${upper})`;
+    }
+
+    if (videoRecorder) {
+        updateRecFormatUI(videoRecorder.getFormat());
+    }
+
+    function toggleRecordFormat() {
+        if (!videoRecorder || videoRecorder.isRecording()) return;
+        const current = videoRecorder.getFormat();
+        const next = current === 'mp4' ? 'webm' : 'mp4';
+        videoRecorder.setFormat(next);
+        localStorage.setItem('tv_record_format', next);
+        updateRecFormatUI(next);
+        showBadge(`RECORD FORMAT: ${next.toUpperCase()}`);
+    }
 
     function toggleRecord() {
         if (!tvOn) {
             showBadge('POWER ON TV TO RECORD');
             return;
         }
-        if (webpRecorder) webpRecorder.toggle();
+        if (videoRecorder) videoRecorder.toggle();
     }
 
     document.getElementById('power-btn').addEventListener('click', togglePower);
@@ -1315,6 +1348,7 @@
     document.getElementById('fullscreen-btn').addEventListener('click', toggleFullScreen);
     document.getElementById('snap-btn').addEventListener('click', captureScreenshot);
     document.getElementById('record-btn').addEventListener('click', toggleRecord);
+    document.getElementById('rec-format-btn').addEventListener('click', toggleRecordFormat);
     document.getElementById('vol-up-btn').addEventListener('click', () => changeVolume(0.05));
     document.getElementById('vol-down-btn').addEventListener('click', () => changeVolume(-0.05));
     document.getElementById('mute-btn').addEventListener('click', toggleMute);

@@ -1,286 +1,328 @@
 (function (root) {
-  function writeU24LE(buf, offset, val) {
-    buf[offset] = val & 0xff;
-    buf[offset + 1] = (val >> 8) & 0xff;
-    buf[offset + 2] = (val >> 16) & 0xff;
-  }
+  'use strict';
 
-  function makeChunk(fourcc, payload) {
-    const pad = payload.length & 1;
-    const out = new Uint8Array(8 + payload.length + pad);
-    for (let i = 0; i < 4; i++) out[i] = fourcc.charCodeAt(i);
-    const view = new DataView(out.buffer);
-    view.setUint32(4, payload.length, true);
-    out.set(payload, 8);
-    return out;
-  }
-
-  function extractBitstreamChunks(webpBytes) {
-    if (webpBytes.length < 12) throw new Error('Invalid WebP frame');
-    const tag = String.fromCharCode(webpBytes[0], webpBytes[1], webpBytes[2], webpBytes[3]);
-    const webp = String.fromCharCode(webpBytes[8], webpBytes[9], webpBytes[10], webpBytes[11]);
-    if (tag !== 'RIFF' || webp !== 'WEBP') throw new Error('Not a RIFF WEBP frame');
-
-    const view = new DataView(webpBytes.buffer, webpBytes.byteOffset, webpBytes.byteLength);
-    const chunks = [];
-    let hasAlpha = false;
-    let pos = 12;
-
-    while (pos + 8 <= webpBytes.length) {
-      const fourcc = String.fromCharCode(
-        webpBytes[pos], webpBytes[pos + 1], webpBytes[pos + 2], webpBytes[pos + 3]
-      );
-      const size = view.getUint32(pos + 4, true);
-      const total = 8 + size + (size & 1);
-      if (pos + total > webpBytes.length) break;
-
-      if (fourcc === 'ALPH' || fourcc === 'VP8 ' || fourcc === 'VP8L') {
-        if (fourcc === 'ALPH' || fourcc === 'VP8L') hasAlpha = true;
-        chunks.push(webpBytes.subarray(pos, pos + total));
+  function getBestSupportedMimeType(format) {
+    if (typeof MediaRecorder === 'undefined') return null;
+    const isSupported = type => {
+      try {
+        return MediaRecorder.isTypeSupported(type);
+      } catch (e) {
+        return false;
       }
-      pos += total;
+    };
+
+    if (format === 'mp4') {
+      const mp4Types = [
+        'video/mp4;codecs=avc1,mp4a.40.2',
+        'video/mp4;codecs=avc1',
+        'video/mp4;codecs=h264,aac',
+        'video/mp4;codecs=h264',
+        'video/mp4'
+      ];
+      for (const t of mp4Types) {
+        if (isSupported(t)) return t;
+      }
+      return null;
     }
 
-    if (!chunks.length) throw new Error('No VP8/VP8L bitstream chunk found');
-    return { chunks, hasAlpha };
+    if (format === 'webm') {
+      const webmTypes = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=h264,opus',
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8',
+        'video/webm'
+      ];
+      for (const t of webmTypes) {
+        if (isSupported(t)) return t;
+      }
+      return null;
+    }
+
+    return null;
+  }
+
+  function getAvailableFormats() {
+    const list = [];
+    if (getBestSupportedMimeType('mp4')) list.push('mp4');
+    if (getBestSupportedMimeType('webm')) list.push('webm');
+    if (!list.length) list.push('webm');
+    return list;
   }
 
   /**
-   * Mux single-frame WebP buffers into a RIFF animated WebP Uint8Array.
-   * @param {{ bytes: Uint8Array, durationMs: number }[]} frames
-   * @param {number} width
-   * @param {number} height
+   * Create a live <video> -> WebM / MP4 continuous video recorder bound to UI callbacks.
+   * Records continuously until the user explicitly stops; automatically saves 1-minute
+   * clips and immediately continues recording the next clip seamlessly.
    */
-  function buildAnimatedWebp(frames, width, height) {
-    if (!frames || !frames.length) throw new Error('No frames to encode');
-    if (width < 1 || height < 1) throw new Error('Invalid dimensions');
-
-    const parsedFrames = frames.map(f => ({
-      ...extractBitstreamChunks(f.bytes),
-      durationMs: Math.max(20, Math.min(0xffffff, Math.round(f.durationMs || 100)))
-    }));
-
-    const anyAlpha = parsedFrames.some(f => f.hasAlpha);
-
-    // VP8X (10 bytes)
-    const vp8xPayload = new Uint8Array(10);
-    vp8xPayload[0] = 0x02 | (anyAlpha ? 0x10 : 0x00);
-    writeU24LE(vp8xPayload, 4, width - 1);
-    writeU24LE(vp8xPayload, 7, height - 1);
-    const vp8xChunk = makeChunk('VP8X', vp8xPayload);
-
-    // ANIM (6 bytes): BGRA=(0,0,0,255), loopCount=0 (infinite)
-    const animPayload = new Uint8Array([0, 0, 0, 255, 0, 0]);
-    const animChunk = makeChunk('ANIM', animPayload);
-
-    const anmfChunks = parsedFrames.map(frame => {
-      let streamSize = 0;
-      for (const c of frame.chunks) streamSize += c.length;
-
-      const anmfPayload = new Uint8Array(16 + streamSize);
-      writeU24LE(anmfPayload, 0, 0); // X / 2
-      writeU24LE(anmfPayload, 3, 0); // Y / 2
-      writeU24LE(anmfPayload, 6, width - 1);
-      writeU24LE(anmfPayload, 9, height - 1);
-      writeU24LE(anmfPayload, 12, frame.durationMs);
-      anmfPayload[15] = 0x02; // dispose=0, do not blend
-
-      let off = 16;
-      for (const c of frame.chunks) {
-        anmfPayload.set(c, off);
-        off += c.length;
-      }
-      return makeChunk('ANMF', anmfPayload);
-    });
-
-    let bodySize = 4 + vp8xChunk.length + animChunk.length;
-    for (const c of anmfChunks) bodySize += c.length;
-
-    const out = new Uint8Array(8 + bodySize);
-    out.set([0x52, 0x49, 0x46, 0x46], 0); // RIFF
-    new DataView(out.buffer).setUint32(4, bodySize, true);
-    out.set([0x57, 0x45, 0x42, 0x50], 8); // WEBP
-
-    let pos = 12;
-    out.set(vp8xChunk, pos); pos += vp8xChunk.length;
-    out.set(animChunk, pos); pos += animChunk.length;
-    for (const c of anmfChunks) {
-      out.set(c, pos);
-      pos += c.length;
-    }
-
-    return out;
-  }
-
-  /**
-   * Create a live <video> -> animated WebP recorder bound to UI callbacks.
-   */
-  function createWebpRecorder(options) {
+  function createVideoRecorder(options = {}) {
     const {
       video,
       getChannelName,
       onStatus,
       onStateChange,
       beforeStart,
-      fps = 12,
-      maxDurationMs = 30000,
-      maxWidth = 1920,
-      quality = 0.92
+      segmentDurationMs = 60000, // 1 minute per clip
+      defaultFormat = 'mp4'
     } = options;
 
+    let mediaRecorder = null;
+    let recordedChunks = [];
     let recording = false;
-    let encoding = false;
+    let stopping = false;
     let starting = false;
-    let timerId = null;
-    let frames = [];
-    let recWidth = 0;
-    let recHeight = 0;
-    let startTs = 0;
-    let lastCaptureTs = 0;
-    let canvas = null;
-    let ctx = null;
-    let captureInFlight = false;
-    const maxFrames = Math.max(100, Math.round((maxDurationMs / 1000) * fps * 1.5));
+    let rotating = false;
+    let sessionStartTs = 0;
+    let segmentStartTs = 0;
+    let segmentIndex = 1;
+    let statusTimer = null;
+    let currentFormat = (defaultFormat || 'mp4').toLowerCase();
+    let currentMimeType = '';
+    let captureStreamObj = null;
+    let streamToRecord = null;
+    let recorderOptions = {};
+
+    let audioCtx = null;
+    let audioSourceNode = null;
+    let audioDestNode = null;
+
+    // Validate format
+    const available = getAvailableFormats();
+    if (!available.includes(currentFormat)) {
+      currentFormat = available[0] || 'webm';
+    }
 
     function isRecording() {
       return recording;
     }
 
     function isBusy() {
-      return recording || encoding || starting;
+      return recording || stopping || starting || rotating;
     }
 
-    function stopAndSave(reason) {
-      if (!recording) return Promise.resolve(false);
-      recording = false;
-      if (timerId) {
-        clearTimeout(timerId);
-        timerId = null;
+    function getFormat() {
+      return currentFormat;
+    }
+
+    function setFormat(fmt) {
+      if (recording) return false;
+      const normalized = String(fmt).toLowerCase();
+      if (normalized === 'mp4' || normalized === 'webm') {
+        currentFormat = normalized;
+        return true;
       }
-      if (onStateChange) onStateChange(false);
+      return false;
+    }
+
+    function saveSegment(chunks, partNum) {
+      if (!chunks || !chunks.length) return false;
+      try {
+        const ext = currentFormat;
+        const blob = new Blob(chunks, { type: currentMimeType || `video/${ext}` });
+        const chName = (getChannelName && getChannelName()) || 'tv_stream';
+        const slug = chName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+        const w = video && video.videoWidth ? video.videoWidth : 1920;
+        const h = video && video.videoHeight ? video.videoHeight : 1080;
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+        const partSuffix = `_pt${partNum || 1}`;
+        const filename = `${slug}_${w}x${h}_${stamp}${partSuffix}.${ext}`;
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+        if (onStatus) {
+          onStatus(`SAVED ${ext.toUpperCase()} (PT ${partNum || 1}): ${filename}`);
+        }
+        return true;
+      } catch (err) {
+        console.error('Error saving recorded video segment:', err);
+        if (onStatus) onStatus('RECORD SAVE FAILED');
+        return false;
+      }
+    }
+
+    async function rotateSegment() {
+      if (!recording || stopping || rotating) return;
+      rotating = true;
+
+      const currentPart = segmentIndex;
+      segmentIndex++;
+      segmentStartTs = performance.now();
+
+      // Flush in-flight data, stop current mediaRecorder, and wait for finalized data
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        await new Promise(resolve => {
+          mediaRecorder.addEventListener('stop', () => setTimeout(resolve, 60), { once: true });
+          try { mediaRecorder.requestData(); } catch (e) {}
+          try { mediaRecorder.stop(); } catch (e) {}
+        });
+      }
+
+      // Now recordedChunks contains the complete finalized clip
+      const chunksToSave = [...recordedChunks];
+      recordedChunks = [];
+
+      // Save the completed 1-minute clip
+      saveSegment(chunksToSave, currentPart);
+
+      // Continue recording the next clip seamlessly if still in recording state
+      if (recording && !stopping && streamToRecord) {
+        try {
+          mediaRecorder = new MediaRecorder(streamToRecord, recorderOptions);
+          mediaRecorder.ondataavailable = e => {
+            if (e.data && e.data.size > 0) {
+              recordedChunks.push(e.data);
+            }
+          };
+          mediaRecorder.onerror = e => {
+            console.error('MediaRecorder error in segment rotation:', e);
+            stop();
+          };
+          mediaRecorder.start(250);
+        } catch (err) {
+          console.error('Failed to start next MediaRecorder segment:', err);
+          stop();
+        }
+      }
+
+      rotating = false;
+    }
+
+    async function stop() {
+      if (stopping) return false;
+      if (starting || rotating) {
+        await new Promise(r => {
+          const chk = setInterval(() => {
+            if (!starting && !rotating) {
+              clearInterval(chk);
+              r();
+            }
+          }, 40);
+        });
+      }
+      if (!recording || !mediaRecorder) return false;
+      stopping = true;
+      recording = false;
+      if (statusTimer) {
+        clearInterval(statusTimer);
+        statusTimer = null;
+      }
 
       return new Promise(resolve => {
-        const waitFinish = () => {
-          if (captureInFlight) {
-            setTimeout(waitFinish, 25);
-            return;
-          }
-          if (!frames.length) {
-            if (onStatus) onStatus('NO FRAMES RECORDED');
-            resolve(false);
-            return;
-          }
-          encoding = true;
-          if (onStatus) onStatus(`ENCODING ${frames.length} FRAMES (HD)...`);
-          try {
-            // Set duration of the last frame cleanly
-            if (frames.length > 1) {
-              const avg = frames.slice(0, -1).reduce((s, f) => s + f.durationMs, 0) / (frames.length - 1);
-              frames[frames.length - 1].durationMs = Math.round(avg);
+        const handleStop = () => {
+          setTimeout(() => {
+            try {
+              if (recordedChunks.length > 0) {
+                saveSegment(recordedChunks, segmentIndex);
+              }
+              cleanup();
+              resolve(true);
+            } catch (err) {
+              console.error('Error saving final video segment:', err);
+              cleanup();
+              resolve(false);
             }
-            const webpBytes = buildAnimatedWebp(frames, recWidth, recHeight);
-            const blob = new Blob([webpBytes], { type: 'image/webp' });
-            const chName = (getChannelName && getChannelName()) || 'tv_stream';
-            const slug = chName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-            const now = new Date();
-            const pad = n => String(n).padStart(2, '0');
-            const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-            const filename = `${slug}_${recWidth}x${recHeight}_${stamp}.webp`;
-
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 2000);
-
-            if (onStatus) onStatus(`SAVED HD WEBP (${frames.length}F): ${filename}`);
-            frames = [];
-            encoding = false;
-            resolve(true);
-          } catch (err) {
-            console.error('WebP encoding failed:', err);
-            if (onStatus) onStatus('WEBP RECORD FAILED');
-            frames = [];
-            encoding = false;
-            resolve(false);
-          }
+          }, 60);
         };
-        waitFinish();
+
+        mediaRecorder.addEventListener('stop', handleStop, { once: true });
+        try {
+          if (mediaRecorder.state === 'recording') {
+            try { mediaRecorder.requestData(); } catch (e) {}
+            mediaRecorder.stop();
+          } else {
+            handleStop();
+          }
+        } catch (e) {
+          console.warn('mediaRecorder.stop() error:', e);
+          handleStop();
+        }
       });
     }
 
-    function scheduleNext(fromTs) {
-      if (!recording) return;
-      const targetInterval = 1000 / fps;
-      const elapsed = performance.now() - (fromTs || performance.now());
-      const delay = Math.max(5, Math.round(targetInterval - elapsed));
-      timerId = setTimeout(captureFrame, delay);
+    function cleanup() {
+      recording = false;
+      stopping = false;
+      starting = false;
+      rotating = false;
+      recordedChunks = [];
+      segmentIndex = 1;
+      if (statusTimer) {
+        clearInterval(statusTimer);
+        statusTimer = null;
+      }
+      if (captureStreamObj) {
+        try {
+          captureStreamObj.getTracks().forEach(t => t.stop && t.stop());
+        } catch (e) {}
+        captureStreamObj = null;
+      }
+      streamToRecord = null;
+      if (audioSourceNode) {
+        try { audioSourceNode.disconnect(); } catch (e) {}
+        audioSourceNode = null;
+      }
+      if (audioDestNode) {
+        try { audioDestNode.disconnect(); } catch (e) {}
+        audioDestNode = null;
+      }
+      if (audioCtx) {
+        try { audioCtx.close(); } catch (e) {}
+        audioCtx = null;
+      }
+      mediaRecorder = null;
+      if (onStateChange) onStateChange(false);
     }
 
-    function captureFrame() {
-      if (!recording) return;
-      const now = performance.now();
-      if (now - startTs >= maxDurationMs || frames.length >= maxFrames) {
-        stopAndSave('max_duration');
-        return;
-      }
-      if (captureInFlight || !video || video.readyState < 1 || !video.videoWidth || !video.videoHeight) {
-        scheduleNext(now);
-        return;
-      }
+    async function start(overrideFormat) {
+      if (isBusy()) return false;
+      if (overrideFormat) setFormat(overrideFormat);
 
-      captureInFlight = true;
-      const captureStartTs = performance.now();
-      try {
-        ctx.fillStyle = '#000';
-        ctx.fillRect(0, 0, recWidth, recHeight);
-        const videoFilter = window.getComputedStyle(video).filter;
-        ctx.filter = (videoFilter && videoFilter !== 'none') ? videoFilter : 'none';
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(video, 0, 0, recWidth, recHeight);
-
-        const elapsedSec = Math.floor((now - startTs) / 1000);
-        if (onStatus) onStatus(`REC HD ● ${String(Math.floor(elapsedSec / 60)).padStart(2, '0')}:${String(elapsedSec % 60).padStart(2, '0')} (${frames.length + 1}F)`);
-
-        canvas.toBlob(async blob => {
-          try {
-            if (blob && (recording || frames.length < maxFrames)) {
-              const bytes = new Uint8Array(await blob.arrayBuffer());
-              const tNow = performance.now();
-              if (frames.length > 0) {
-                frames[frames.length - 1].durationMs = Math.max(20, Math.round(tNow - lastCaptureTs));
-              }
-              lastCaptureTs = tNow;
-              frames.push({ bytes, durationMs: Math.round(1000 / fps) });
-            }
-          } catch (e) {
-            console.error('Frame read failed:', e);
-          } finally {
-            captureInFlight = false;
-            if (recording) scheduleNext(captureStartTs);
-          }
-        }, 'image/webp', quality);
-      } catch (err) {
-        captureInFlight = false;
-        console.error('WebP capture error:', err);
-        stopAndSave('error');
-      }
-    }
-
-    async function start() {
-      if (recording || encoding || starting) return false;
       starting = true;
       try {
         if (typeof beforeStart === 'function') {
           try {
             await beforeStart();
           } catch (e) {
-            console.warn('WebP recorder beforeStart hook error:', e);
+            console.warn('beforeStart hook error:', e);
           }
+        }
+
+        if (!video || video.readyState < 1 || !video.videoWidth || !video.videoHeight) {
+          // Allow up to 2.5s for video dimensions to populate if channel is still connecting
+          await new Promise(res => {
+            if (video && video.readyState >= 1 && video.videoWidth > 0) return res();
+            let timer = null;
+            const onReady = () => {
+              if (video && video.videoWidth > 0) {
+                cleanupReady();
+                res();
+              }
+            };
+            const cleanupReady = () => {
+              clearTimeout(timer);
+              if (video) {
+                video.removeEventListener('loadedmetadata', onReady);
+                video.removeEventListener('playing', onReady);
+                video.removeEventListener('resize', onReady);
+              }
+            };
+            timer = setTimeout(() => { cleanupReady(); res(); }, 2500);
+            if (video) {
+              video.addEventListener('loadedmetadata', onReady);
+              video.addEventListener('playing', onReady);
+              video.addEventListener('resize', onReady);
+            }
+          });
         }
 
         if (!video || video.readyState < 1 || !video.videoWidth || !video.videoHeight) {
@@ -288,48 +330,166 @@
           return false;
         }
 
-        // Keep native HD resolution up to maxWidth (1920) without downscaling 1080p/720p
-        let scale = 1;
-        if (maxWidth && video.videoWidth > maxWidth) {
-          scale = maxWidth / video.videoWidth;
-        }
-        recWidth = Math.max(2, Math.round(video.videoWidth * scale) & ~1);
-        recHeight = Math.max(2, Math.round(video.videoHeight * scale) & ~1);
-
-        canvas = document.createElement('canvas');
-        canvas.width = recWidth;
-        canvas.height = recHeight;
-        ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
+        const captureFn = video.captureStream || video.mozCaptureStream;
+        if (!captureFn) {
+          if (onStatus) onStatus('RECORDING NOT SUPPORTED');
+          return false;
         }
 
-        frames = [];
-        startTs = performance.now();
-        lastCaptureTs = startTs;
+        // Selected format & MIME type
+        const fmt = currentFormat;
+        let mime = getBestSupportedMimeType(fmt);
+        if (!mime) {
+          const altFmt = fmt === 'mp4' ? 'webm' : 'mp4';
+          mime = getBestSupportedMimeType(altFmt);
+          if (mime) {
+            currentFormat = altFmt;
+          }
+        }
+        currentMimeType = mime || '';
+
+        const rawStream = captureFn.call(video);
+        const vTracks = rawStream.getVideoTracks();
+        const aTracks = rawStream.getAudioTracks();
+
+        let audioTrack = null;
+
+        // Capture system/streaming audio cleanly via Web Audio API pipeline
+        if (aTracks.length > 0) {
+          try {
+            if (!audioCtx || audioCtx.state === 'closed') {
+              audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+              await audioCtx.resume();
+            }
+            audioSourceNode = audioCtx.createMediaStreamSource(rawStream);
+            audioDestNode = audioCtx.createMediaStreamDestination();
+            audioSourceNode.connect(audioDestNode);
+            audioTrack = audioDestNode.stream.getAudioTracks()[0];
+            if (audioTrack) {
+              audioTrack.enabled = true;
+            }
+          } catch (audioErr) {
+            console.warn('AudioContext routing fallback to raw audio track:', audioErr);
+            audioTrack = aTracks[0];
+            if (audioTrack) audioTrack.enabled = true;
+          }
+        }
+
+        // Build combined recording stream with video and audio tracks
+        const tracksToRecord = [...vTracks];
+        if (audioTrack) {
+          tracksToRecord.push(audioTrack);
+        }
+        streamToRecord = new MediaStream(tracksToRecord);
+        captureStreamObj = streamToRecord;
+
+        recordedChunks = [];
+        segmentIndex = 1;
+        recorderOptions = {
+          audioBitsPerSecond: 128000,
+          videoBitsPerSecond: 5000000
+        };
+        if (currentMimeType) {
+          recorderOptions.mimeType = currentMimeType;
+        }
+
+        try {
+          mediaRecorder = new MediaRecorder(streamToRecord, recorderOptions);
+        } catch (initErr) {
+          console.warn('Combined MediaRecorder init with bitrate failed, trying basic options:', initErr);
+          recorderOptions = currentMimeType ? { mimeType: currentMimeType } : {};
+          try {
+            mediaRecorder = new MediaRecorder(streamToRecord, recorderOptions);
+          } catch (retryErr) {
+            console.warn('Falling back to video track only:', retryErr);
+            if (vTracks.length > 0) {
+              streamToRecord = new MediaStream(vTracks);
+              mediaRecorder = new MediaRecorder(streamToRecord, recorderOptions);
+            } else {
+              throw retryErr;
+            }
+          }
+        }
+
+        mediaRecorder.ondataavailable = e => {
+          if (e.data && e.data.size > 0) {
+            recordedChunks.push(e.data);
+          }
+        };
+
+        mediaRecorder.onerror = e => {
+          console.error('MediaRecorder error:', e);
+          stop();
+        };
+
+        mediaRecorder.start(250);
         recording = true;
+        sessionStartTs = performance.now();
+        segmentStartTs = sessionStartTs;
         if (onStateChange) onStateChange(true);
-        if (onStatus) onStatus(`REC HD ● ${recWidth}x${recHeight}`);
-        captureFrame();
+
+        const w = video.videoWidth || 1920;
+        const h = video.videoHeight || 1080;
+        if (onStatus) onStatus(`REC ${currentFormat.toUpperCase()} ● ${w}x${h} (PT 1)`);
+
+        statusTimer = setInterval(() => {
+          if (!recording || stopping) return;
+          const totalSec = Math.floor((performance.now() - sessionStartTs) / 1000);
+          const segSec = Math.floor((performance.now() - segmentStartTs) / 1000);
+
+          // Rotate clip every 1 minute (segmentDurationMs)
+          if (segSec >= Math.floor(segmentDurationMs / 1000)) {
+            rotateSegment();
+            return;
+          }
+
+          const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+          const ss = String(totalSec % 60).padStart(2, '0');
+          if (onStatus) onStatus(`REC ${currentFormat.toUpperCase()} ● ${mm}:${ss} (PT ${segmentIndex})`);
+        }, 1000);
+
         return true;
+      } catch (err) {
+        console.error('Failed to start MediaRecorder:', err);
+        if (onStatus) onStatus(`REC ERROR (${err.message})`);
+        cleanup();
+        return false;
       } finally {
         starting = false;
       }
     }
 
     function toggle() {
-      if (recording) return stopAndSave('user');
+      if (recording) return stop();
+      if (starting || stopping || rotating) return Promise.resolve(false);
       return start();
     }
 
-    return { start, stop: () => stopAndSave('user'), toggle, isRecording, isBusy };
+    return {
+      start,
+      stop,
+      toggle,
+      isRecording,
+      isBusy,
+      getFormat,
+      setFormat,
+      getAvailableFormats
+    };
   }
 
-  const api = { buildAnimatedWebp, createWebpRecorder };
+  const api = {
+    createVideoRecorder,
+    createWebpRecorder: createVideoRecorder,
+    getAvailableFormats,
+    getBestSupportedMimeType
+  };
+
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {
+    root.TVVideoRecorder = api;
     root.TVWebpRecorder = api;
   }
 })(typeof window !== 'undefined' ? window : globalThis);
