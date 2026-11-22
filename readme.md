@@ -113,7 +113,7 @@ A security control room dashboard that showcases active video streams from the `
 - Reads files from `videos/` folder.
 - Supports `.mp4`, `.webm`, `.ogg`, `.mov`, `.avi`, `.mkv` formats.
 
-### 📺 Retro CRT Television (Television.html)
+### 📺 Retro CRT News & Television (news.html)
 
 A simulated vintage wood-cabinet CRT television that starts with a classic SMPTE "No Signal" color bars pattern and synthesised white noise, switching into a modern Android TV smart launcher.
 
@@ -128,7 +128,7 @@ A simulated vintage wood-cabinet CRT television that starts with a classic SMPTE
 - **Remote Control HUD**: Floating remote control panel to manage d-pad navigation, input selectors, muting, and power.
 
 **How to Use:**
-1. Open `Television.html` in a browser.
+1. Open `news.html` in a browser.
 2. Click the Red **POWER** button (or press `Spacebar`) to turn on the TV.
 3. Click the rotary **CHANNEL** dial or click **INPUT** on the remote to tune past the color bars.
 4. Use your keyboard Arrow keys or remote control D-pad to navigate the launcher.
@@ -230,7 +230,7 @@ collage/
 ├── animation.html      # Animation collage application
 ├── video.html          # Video collage application
 ├── CCTV.html           # CCTV security control dashboard
-├── Television.html     # Retro CRT television application
+├── news.html           # Retro CRT television / live news application
 ├── mobile.html         # Mobile layout simulator application
 ├── Whatsapp.html       # Chat story simulator application
 ├── musicplayer.html    # MP3 Music Player application

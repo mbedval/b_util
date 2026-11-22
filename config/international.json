@@ -34,6 +34,63 @@
       ]
     },
     {
+      "id": "hindi",
+      "name": "Hindi",
+      "channels": [
+        { "name": "Zoom", "url": "https://dai.google.com/linear/hls/event/JCAm25qkRXiKcK1AJMlvKQ/master.m3u8", "dir": "NE" }
+      ]
+    },
+    {
+      "id": "music",
+      "name": "Music",
+      "channels": [
+        { "name": "9XM", "url": "https://9xjio.wiseplayout.com/9XM/master.m3u8", "dir": "SE" },
+        { "name": "B4U Music", "url": "https://cdnb4u.wiseplayout.com/B4U_Music/master.m3u8", "dir": "SW" }
+      ]
+    },
+    {
+      "id": "lifestyle",
+      "name": "Lifestyle",
+      "channels": [
+        { "name": "Global Fashion", "url": "https://pubgfc.teleosmedia.com/linear/globalfashionchannel/globalfashionchannel/playlist.m3u8", "dir": "NE" },
+        { "name": "FashionTV Paris", "url": "https://edge-fast3.evrideo.tv/bfdbb576-83f7-11f0-9f89-0200170e3e04_1000028043_HLS/manifest.m3u8", "dir": "SE" },
+        { "name": "FashionBox", "url": "https://dash2.antik.sk/live/test_fashionbox_medium_atk/playlist.m3u8", "dir": "SW" },
+        { "name": "FashionTV Secrets", "url": "https://ssai.aniview.com/api/v1/hls/stream.m3u8?AVS_SSAIID=67c0c39764ad6f7dab07aa0b&AV_CLIENT_SECTION=ftv_secrets&content_livestream=1", "dir": "NW" },
+        { "name": "Kaloopy TV (1080p)", "url": "https://kaloopy-live.b-cdn.net/hls/live.m3u8", "dir": "North" }
+      ]
+    },
+    {
+      "id": "pluto",
+      "name": "Pluto",
+      "channels": [
+        { "name": "Romance LA", "url": "https://jmp2.uk/plu-5dd7ea2aeab5230009986735.m3u8", "dir": "NE" },
+        { "name": "Conspiracy", "url": "https://jmp2.uk/plu-5d4ae94ef1a1bbb350ca41bb.m3u8", "dir": "SE" },
+        { "name": "Cult", "url": "https://jmp2.uk/plu-5c665db3e6c01b72c4977bc2.m3u8", "dir": "SW" },
+        { "name": "Romantici", "url": "https://jmp2.uk/plu-608aa4a4cc92820007b663af.m3u8", "dir": "NW" },
+        { "name": "Movies 1", "url": "https://jmp2.uk/plu-5c5c3b948002db3c3e0b262e.m3u8", "dir": "North" },
+        { "name": "Movies GB", "url": "https://jmp2.uk/plu-5ad8d3a31b95267e225e4e09.m3u8", "dir": "South" },
+        { "name": "TV Romance", "url": "https://jmp2.uk/plu-5a66795ef91fef2c7031c599.m3u8", "dir": "East" },
+        { "name": "TDM", "url": "https://video01.brascast.com/juan6318/juan6318/playlist.m3u8", "dir": "West" }
+      ]
+    },
+    {
+      "id": "pluto_horror",
+      "name": "Pluto Horror",
+      "channels": [
+        { "name": "Horror", "url": "https://jmp2.uk/plu-685041d936c9361b1921c26c.m3u8", "dir": "North" },
+        { "name": "Horror US", "url": "https://jmp2.uk/plu-569546031a619b8f07ce6e25.m3u8", "dir": "South" },
+        { "name": "Sweden", "url": "https://jmp2.uk/plu-63a19e1b9ab2df0007bef7a7.m3u8", "dir": "East" }
+      ]
+    },
+    {
+      "id": "para",
+      "name": "Para",
+      "channels": [
+        { "name": "Para US", "url": "https://jmp2.uk/plu-5adf96e3e738977e2c31cb04.m3u8", "dir": "NE" },
+        { "name": "Para CA", "url": "https://jmp2.uk/plu-5adf96e3e738977e2c31cb04.m3u8", "dir": "SW" }
+      ]
+    },
+    {
       "id": "unrated",
       "name": "Unrated",
       "channels": [

@@ -153,7 +153,16 @@ app.get('/api/hls-proxy', async (req, res) => {
   }
 
   try {
+    const headers = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
+    };
+    if (host.includes('odysee')) {
+      headers['Referer'] = 'https://odysee.com/';
+      headers['Origin'] = 'https://odysee.com';
+    }
+
     const upstream = await fetch(parsed.href, {
+      headers,
       redirect: 'follow',
       signal: AbortSignal.timeout(30000)
     });

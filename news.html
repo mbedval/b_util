@@ -5,7 +5,7 @@
     <meta name="referrer" content="no-referrer">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Television</title>
+    <title>Live News</title>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
     <script src="tv-recorder.js"></script>
     <style>
@@ -563,7 +563,7 @@
                     <div style="display:flex; flex-direction:column; align-items:center; width:100%; margin-top:4px;">
                         <img src="assets/bindsol.png" alt="Bindsol" style="width: 76px; height: auto; object-fit: contain; opacity: 0.9; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));">
                         <div class="tv-retro-title" style="font-family: 'Brush Script MT', 'Lucida Handwriting', cursive, sans-serif; font-size: 0.76rem; color: #f5d0a9; text-shadow: 1.5px 1.5px 2px rgba(0,0,0,0.9), 0 0 6px rgba(245,208,169,0.45); transform: rotate(-5deg); margin-top: 2px; letter-spacing: 0.5px; font-style: italic; font-weight: bold; opacity: 0.92; user-select: none;">
-                            Mux Television
+                            Live News
                         </div>
                     </div>
 
@@ -662,8 +662,8 @@
           ]
         },
         {
-          "id": "news",
-          "name": "News",
+          "id": "hindi",
+          "name": "Hindi",
           "channels": [
             { "name": "Aaj Tak", "url": "https://feeds.intoday.in/aajtak/api/aajtakhd/master.m3u8", "dir": "NE", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/Aaj_Tak.png" },
             { "name": "Zee News", "url": "https://dknttpxmr0dwf.cloudfront.net/index_57.m3u8", "dir": "SE", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/Zee_News.png" },
@@ -674,27 +674,8 @@
           ]
         },
         {
-          "id": "music",
-          "name": "Music",
-          "channels": [
-            { "name": "9XM", "url": "https://9xjio.wiseplayout.com/9XM/master.m3u8", "dir": "SE", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/9XM.png" },
-            { "name": "B4U Music", "url": "https://cdnb4u.wiseplayout.com/B4U_Music/master.m3u8", "dir": "SW", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/B4U_Music.png" }
-          ]
-        },
-        {
-          "id": "lifestyle",
-          "name": "Lifestyle",
-          "channels": [
-            { "name": "Global Fashion", "url": "https://pubgfc.teleosmedia.com/linear/globalfashionchannel/globalfashionchannel/playlist.m3u8", "dir": "NE", "logo": "👗" },
-            { "name": "FashionTV Paris", "url": "https://edge-fast3.evrideo.tv/bfdbb576-83f7-11f0-9f89-0200170e3e04_1000028043_HLS/manifest.m3u8", "dir": "SE", "logo": "👜" },
-            { "name": "FashionBox", "url": "https://dash2.antik.sk/live/test_fashionbox_medium_atk/playlist.m3u8", "dir": "SW", "logo": "👠" },
-            { "name": "FashionTV Secrets", "url": "https://ssai.aniview.com/api/v1/hls/stream.m3u8?AVS_SSAIID=67c0c39764ad6f7dab07aa0b&AV_CLIENT_SECTION=ftv_secrets&content_livestream=1", "dir": "NW", "logo": "💄" },
-            { "name": "Kaloopy TV (1080p)", "url": "https://kaloopy-live.b-cdn.net/hls/live.m3u8", "dir": "North", "logo": "https://vcz-kapang-tv.b-cdn.net/files/thumbs/2026/05/06/1778037346ayAfpsWIMj-300x300-square.png" }
-          ]
-        },
-        {
-          "id": "english_news",
-          "name": "English News",
+          "id": "english",
+          "name": "English",
           "channels": [
             { "name": "WION", "url": "http://vg-zeefta.akamaized.net/ptnr-yupptv/title-wion/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/20c3c0d9-0256-43fe-bca6-70fdd490b957/main.m3u8", "dir": "NE", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/WION.png" },
             { "name": "Republic World", "url": "https://samsung-republictv.amagi.tv/ts-ap-s1-n1/playlist/samsungin-republictv-samsungindia/playlist.m3u8", "dir": "SW", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/Republic_TV.png" },
@@ -705,8 +686,8 @@
           ]
         },
         {
-          "id": "gujarati_news",
-          "name": "Gujarati News",
+          "id": "gujarati",
+          "name": "Gujarati",
           "channels": [
             { "name": "TV9 Gujarati", "url": "https://d2l4ar6y3mrs4k.cloudfront.net/live-streaming/asmita-livetv/master.m3u8", "dir": "West", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/TV9_Gujarati.png" },
             { "name": "ABP Asmita", "url": "https://d2l4ar6y3mrs4k.cloudfront.net/live-streaming/asmita-livetv/master.m3u8", "dir": "East", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/ABP_Asmita.png" },
@@ -722,6 +703,13 @@
             { "name": "News18 Rajasthan", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Rajasthan_NW18_MOB/output01/master.m3u8", "dir": "SE", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/News18_Rajasthan.png" },
             { "name": "NDTV Rajasthan", "url": "https://ndtvregional.akamaized.net/hls/live/2102726-b/ndtvraj/master_1.m3u8", "dir": "SW", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/NDTV_Rajasthan.png" },
             { "name": "DD Rajasthan", "url": "https://cdn-1.pishow.tv/live/34/master.m3u8", "dir": "NW", "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/DD_Rajasthan.png" }
+          ]
+        },
+        {
+          "id": "international",
+          "name": "International",
+          "channels": [
+            { "name": "Press TV", "url": "https://cloud.odysee.live/content/26bcbcc342a5b143578f27dbfaf000201f06e417/master.m3u8", "dir": "NE", "logo": "" }
           ]
         }
       ]
@@ -1381,7 +1369,10 @@
     // Attempt to load from JSON config dynamically
     async function loadExternalConfig() {
         try {
-            const res = await fetch('config/television.json', { cache: 'no-store' });
+            let res = await fetch('config/news.json', { cache: 'no-store' });
+            if (!res.ok) {
+                res = await fetch('config/television.json', { cache: 'no-store' });
+            }
             if (res.ok) {
                 const data = await res.json();
                 if (data && data.categories) {
