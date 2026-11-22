@@ -59,11 +59,12 @@
   function createVideoRecorder(options = {}) {
     const {
       video,
+      getStream,
       getChannelName,
       onStatus,
       onStateChange,
       beforeStart,
-      segmentDurationMs = 60000, // 1 minute per clip
+      segmentDurationMs = (typeof window !== 'undefined' && parseInt(localStorage.getItem('tv_record_segment_sec'), 10) * 1000) || 10000, // 10s short testing period
       defaultFormat = 'mp4'
     } = options;
 
@@ -81,6 +82,9 @@
     let currentMimeType = '';
     let captureStreamObj = null;
     let streamToRecord = null;
+    let originalRawStream = null;
+    let currentStreamWidth = 0;
+    let currentStreamHeight = 0;
     let recorderOptions = {};
 
     let audioCtx = null;
@@ -122,8 +126,8 @@
         const blob = new Blob(chunks, { type: currentMimeType || `video/${ext}` });
         const chName = (getChannelName && getChannelName()) || 'tv_stream';
         const slug = chName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-        const w = video && video.videoWidth ? video.videoWidth : 1920;
-        const h = video && video.videoHeight ? video.videoHeight : 1080;
+        const w = currentStreamWidth || (video && video.videoWidth ? video.videoWidth : 1920);
+        const h = currentStreamHeight || (video && video.videoHeight ? video.videoHeight : 1080);
         const now = new Date();
         const pad = n => String(n).padStart(2, '0');
         const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
@@ -266,7 +270,15 @@
         } catch (e) {}
         captureStreamObj = null;
       }
+      if (originalRawStream) {
+        try {
+          originalRawStream.getTracks().forEach(t => t.stop && t.stop());
+        } catch (e) {}
+        originalRawStream = null;
+      }
       streamToRecord = null;
+      currentStreamWidth = 0;
+      currentStreamHeight = 0;
       if (audioSourceNode) {
         try { audioSourceNode.disconnect(); } catch (e) {}
         audioSourceNode = null;
@@ -297,44 +309,59 @@
           }
         }
 
-        if (!video || video.readyState < 1 || !video.videoWidth || !video.videoHeight) {
-          // Allow up to 2.5s for video dimensions to populate if channel is still connecting
-          await new Promise(res => {
-            if (video && video.readyState >= 1 && video.videoWidth > 0) return res();
-            let timer = null;
-            const onReady = () => {
-              if (video && video.videoWidth > 0) {
-                cleanupReady();
-                res();
-              }
-            };
-            const cleanupReady = () => {
-              clearTimeout(timer);
+        let rawStream = null;
+        if (typeof getStream === 'function') {
+          rawStream = await getStream();
+        } else if (options.stream) {
+          rawStream = typeof options.stream === 'function' ? await options.stream() : options.stream;
+        } else {
+          if (!video || video.readyState < 1 || !video.videoWidth || !video.videoHeight) {
+            // Allow up to 2.5s for video dimensions to populate if channel is still connecting
+            await new Promise(res => {
+              if (video && video.readyState >= 1 && video.videoWidth > 0) return res();
+              let timer = null;
+              const onReady = () => {
+                if (video && video.videoWidth > 0) {
+                  cleanupReady();
+                  res();
+                }
+              };
+              const cleanupReady = () => {
+                clearTimeout(timer);
+                if (video) {
+                  video.removeEventListener('loadedmetadata', onReady);
+                  video.removeEventListener('playing', onReady);
+                  video.removeEventListener('resize', onReady);
+                }
+              };
+              timer = setTimeout(() => { cleanupReady(); res(); }, 2500);
               if (video) {
-                video.removeEventListener('loadedmetadata', onReady);
-                video.removeEventListener('playing', onReady);
-                video.removeEventListener('resize', onReady);
+                video.addEventListener('loadedmetadata', onReady);
+                video.addEventListener('playing', onReady);
+                video.addEventListener('resize', onReady);
               }
-            };
-            timer = setTimeout(() => { cleanupReady(); res(); }, 2500);
-            if (video) {
-              video.addEventListener('loadedmetadata', onReady);
-              video.addEventListener('playing', onReady);
-              video.addEventListener('resize', onReady);
-            }
-          });
+            });
+          }
+
+          if (!video || video.readyState < 1 || !video.videoWidth || !video.videoHeight) {
+            if (onStatus) onStatus('NO VIDEO TO RECORD');
+            return false;
+          }
+
+          const captureFn = video.captureStream || video.mozCaptureStream;
+          if (!captureFn) {
+            if (onStatus) onStatus('RECORDING NOT SUPPORTED');
+            return false;
+          }
+          rawStream = captureFn.call(video);
         }
 
-        if (!video || video.readyState < 1 || !video.videoWidth || !video.videoHeight) {
-          if (onStatus) onStatus('NO VIDEO TO RECORD');
+        if (!rawStream) {
+          if (onStatus) onStatus('NO STREAM TO RECORD');
           return false;
         }
 
-        const captureFn = video.captureStream || video.mozCaptureStream;
-        if (!captureFn) {
-          if (onStatus) onStatus('RECORDING NOT SUPPORTED');
-          return false;
-        }
+        originalRawStream = rawStream;
 
         // Selected format & MIME type
         const fmt = currentFormat;
@@ -348,9 +375,25 @@
         }
         currentMimeType = mime || '';
 
-        const rawStream = captureFn.call(video);
         const vTracks = rawStream.getVideoTracks();
         const aTracks = rawStream.getAudioTracks();
+
+        if (vTracks.length === 0) {
+          if (onStatus) onStatus('NO VIDEO TRACK IN STREAM');
+          cleanup();
+          return false;
+        }
+
+        const vTrack = vTracks[0];
+        const vSettings = (vTrack && typeof vTrack.getSettings === 'function') ? vTrack.getSettings() : {};
+        currentStreamWidth = vSettings.width || (video && video.videoWidth) || 1920;
+        currentStreamHeight = vSettings.height || (video && video.videoHeight) || 1080;
+
+        vTrack.addEventListener('ended', () => {
+          if (recording && !stopping) {
+            stop();
+          }
+        }, { once: true });
 
         let audioTrack = null;
 
@@ -430,8 +473,8 @@
         segmentStartTs = sessionStartTs;
         if (onStateChange) onStateChange(true);
 
-        const w = video.videoWidth || 1920;
-        const h = video.videoHeight || 1080;
+        const w = currentStreamWidth || (video && video.videoWidth) || 1920;
+        const h = currentStreamHeight || (video && video.videoHeight) || 1080;
         if (onStatus) onStatus(`REC ${currentFormat.toUpperCase()} ● ${w}x${h} (PT 1)`);
 
         statusTimer = setInterval(() => {
@@ -467,6 +510,10 @@
       return start();
     }
 
+    function getActiveStream() {
+      return (recording && streamToRecord) ? streamToRecord : originalRawStream;
+    }
+
     return {
       start,
       stop,
@@ -475,7 +522,8 @@
       isBusy,
       getFormat,
       setFormat,
-      getAvailableFormats
+      getAvailableFormats,
+      getActiveStream
     };
   }
 

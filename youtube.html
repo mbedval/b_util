@@ -7,6 +7,8 @@
     <title>YouTube Multi-Viewer Deck</title>
     <!-- Include auto-generated fallback config -->
     <script src="config/youtube_config.js" onerror="console.warn('config/youtube_config.js not found. Using inline fallback.')"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script src="tv-recorder.js"></script>
     <style>
         :root {
             --bg-color: #030305;
@@ -231,6 +233,89 @@
         .btn-active:hover {
             background: #ff5e6c;
             box-shadow: 0 0 15px rgba(255, 71, 87, 0.6);
+        }
+
+        /* Active Recording State */
+        .btn.rec-active {
+            background: linear-gradient(135deg, #dc2626, #991b1b) !important;
+            border-color: #fca5a5 !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.85) !important;
+            animation: recPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes recPulse {
+            0%, 100% { box-shadow: 0 0 8px rgba(239, 68, 68, 0.65); }
+            50% { box-shadow: 0 0 18px rgba(239, 68, 68, 1); }
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        /* Play / Pause button state */
+        #play-pause-btn {
+            background: linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(202, 138, 4, 0.2));
+            border-color: #facc15;
+            color: #fde047;
+        }
+        #play-pause-btn:hover {
+            background: linear-gradient(135deg, rgba(234, 179, 8, 0.35), rgba(202, 138, 4, 0.35));
+            border-color: #fde047;
+            box-shadow: 0 0 12px rgba(250, 204, 21, 0.4);
+        }
+        #play-pause-btn.btn-paused {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.45), rgba(217, 119, 6, 0.45)) !important;
+            border-color: #fbbf24 !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 14px rgba(245, 158, 11, 0.6) !important;
+        }
+
+        /* Mute / Unmute button state */
+        #mute-btn {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(126, 34, 206, 0.2));
+            border-color: #c084fc;
+            color: #e9d5ff;
+        }
+        #mute-btn:hover {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.35), rgba(126, 34, 206, 0.35));
+            border-color: #d8b4fe;
+            box-shadow: 0 0 12px rgba(192, 132, 252, 0.4);
+        }
+        #mute-btn.btn-muted {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.35), rgba(185, 28, 28, 0.35)) !important;
+            border-color: #f87171 !important;
+            color: #fca5a5 !important;
+            box-shadow: 0 0 14px rgba(239, 68, 68, 0.5) !important;
+        }
+
+        /* Deck OSD Status Badge */
+        .deck-osd-badge {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            background: rgba(13, 14, 22, 0.92);
+            border: 1px solid var(--accent-red);
+            border-radius: 6px;
+            color: #ffffff;
+            font-family: monospace;
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 5px 12px;
+            z-index: 150;
+            text-transform: uppercase;
+            box-shadow: 0 0 15px var(--accent-red-glow);
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(-4px);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        .deck-osd-badge.visible {
+            opacity: 1;
+            transform: translateY(0);
         }
 
         /* Main Viewport Container - Single Full Column */
@@ -693,6 +778,33 @@
             <div class="close-focus-btn" id="exit-focus-btn" onclick="exitFocus(event)" title="Exit Full View">&#x2715; EXIT FULL VIEW</div>
         </div>
         <div class="controls">
+            <button id="play-pause-btn" class="btn" title="Pause Stream [Space / K]">
+                <span id="play-pause-icon" style="display:inline-flex; align-items:center;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+                </span>
+                <span id="play-pause-label">PAUSE</span>
+            </button>
+            <button id="mute-btn" class="btn" title="Mute Audio [M]">
+                <span id="mute-icon" style="display:inline-flex; align-items:center;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                </span>
+                <span id="mute-label">MUTE</span>
+            </button>
+            <button id="fullscreen-btn" class="btn" title="Toggle Fullscreen Mode [F]" style="background: linear-gradient(135deg, rgba(5, 150, 105, 0.25), rgba(4, 120, 87, 0.25)); border-color: #10b981; color: #34d399;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+                <span>FULL</span>
+            </button>
+            <button id="snap-btn" class="btn" title="Capture Screenshot (JPG) [P]" style="background: linear-gradient(135deg, rgba(37, 99, 235, 0.25), rgba(29, 78, 216, 0.25)); border-color: #60a5fa; color: #93c5fd;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                <span>JPG</span>
+            </button>
+            <button id="record-btn" class="btn" title="Record Stream (MP4) [R]" style="background: linear-gradient(135deg, rgba(185, 28, 28, 0.3), rgba(127, 29, 29, 0.3)); border-color: #f87171; color: #fca5a5;">
+                <span style="width:8px; height:8px; border-radius:50%; background:#fca5a5; display:inline-block;"></span>
+                <span id="record-btn-label">REC</span>
+            </button>
+            <button id="rec-format-btn" class="btn" title="Recording Format: Switch MP4 / WEBM (Current: MP4)" style="background: linear-gradient(135deg, rgba(51, 65, 85, 0.35), rgba(30, 41, 59, 0.35)); border-color: #38bdf8; color: #38bdf8; min-width: 48px; justify-content: center;">
+                <span id="rec-format-label">MP4</span>
+            </button>
             <button id="toggle-scanlines" class="btn btn-active">CRT SCANLINES</button>
             <button id="open-config" class="btn">
                 <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16" style="vertical-align: middle;">
@@ -705,6 +817,7 @@
 
     <!-- Main Grid Viewer -->
     <div class="viewer-container" id="viewer-deck">
+        <div class="deck-osd-badge" id="deck-osd-badge">READY</div>
         <!-- Channel 1 -->
         <div class="player-wrapper" data-index="0" onclick="toggleFocus(this)">
             <div class="iframe-shield"></div>
@@ -712,7 +825,8 @@
                 <div class="noise-bg"></div>
                 <div class="noise-text">LOADING TUBE FEED...</div>
             </div>
-            <iframe class="player-frame" id="video-0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+            <video disablePictureInPicture disableRemotePlayback class="player-frame player-video" id="tv-video" playsinline autoplay crossorigin="anonymous"></video>
+            <iframe class="player-frame" id="video-0" allow="autoplay; encrypted-media" allowfullscreen style="display:none;"></iframe>
             <div class="player-overlay">
                 <div class="player-header">
                     <span class="channel-tag"><span class="channel-num">LIVE 01</span> <span class="tag-name">Aaj Tak</span></span>
@@ -850,10 +964,188 @@
             return `${base}?${params.toString()}`;
         }
 
-        // Initialize streams
+        // Stream & Playback State
+        let activeHls = null;
+        let isPaused = false;
+        let isMuted = false;
+
+        function updatePlayPauseUI(paused) {
+            isPaused = paused;
+            const btn = document.getElementById('play-pause-btn');
+            const label = document.getElementById('play-pause-label');
+            const icon = document.getElementById('play-pause-icon');
+            if (label) label.textContent = paused ? 'PLAY' : 'PAUSE';
+            if (btn) {
+                btn.classList.toggle('btn-paused', paused);
+                btn.title = paused ? 'Resume Stream [Space / K]' : 'Pause Stream [Space / K]';
+            }
+            if (icon) {
+                if (paused) {
+                    icon.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+                } else {
+                    icon.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>';
+                }
+            }
+        }
+
+        function togglePlayPause() {
+            const tvVideo = document.getElementById('tv-video');
+            const iframe = document.getElementById('video-0');
+            const isVideoActive = tvVideo && tvVideo.style.display !== 'none' && tvVideo.src;
+            const currentPaused = isVideoActive ? tvVideo.paused : isPaused;
+
+            if (currentPaused) {
+                if (isVideoActive) {
+                    tvVideo.play().catch(e => console.warn('Play error:', e));
+                }
+                if (iframe && iframe.style.display !== 'none' && iframe.contentWindow) {
+                    iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: '' }), '*');
+                }
+                updatePlayPauseUI(false);
+                showBadge('PLAYING');
+            } else {
+                if (isVideoActive) {
+                    tvVideo.pause();
+                }
+                if (iframe && iframe.style.display !== 'none' && iframe.contentWindow) {
+                    iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: '' }), '*');
+                }
+                updatePlayPauseUI(true);
+                showBadge('PAUSED');
+            }
+        }
+
+        function updateMuteUI(muted) {
+            isMuted = muted;
+            const btn = document.getElementById('mute-btn');
+            const label = document.getElementById('mute-label');
+            const icon = document.getElementById('mute-icon');
+            if (label) label.textContent = muted ? 'UNMUTE' : 'MUTE';
+            if (btn) {
+                btn.classList.toggle('btn-muted', muted);
+                btn.title = muted ? 'Unmute Audio [M]' : 'Mute Audio [M]';
+            }
+            if (icon) {
+                if (muted) {
+                    icon.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>';
+                } else {
+                    icon.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>';
+                }
+            }
+        }
+
+        function toggleVolumeMute() {
+            isMuted = !isMuted;
+            const tvVideo = document.getElementById('tv-video');
+            if (tvVideo) {
+                tvVideo.muted = isMuted;
+            }
+            const iframe = document.getElementById('video-0');
+            if (iframe && iframe.contentWindow) {
+                const cmd = isMuted ? 'mute' : 'unMute';
+                iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: cmd, args: '' }), '*');
+            }
+            updateMuteUI(isMuted);
+            showBadge(isMuted ? 'MUTE ON' : 'MUTE OFF');
+        }
+
+        function playHlsStream(streamUrl, noiseContainer, statusBadge) {
+            const tvVideo = document.getElementById('tv-video');
+            const iframe = document.getElementById('video-0');
+            if (iframe) { iframe.src = ''; iframe.style.display = 'none'; }
+            if (!tvVideo) return;
+
+            tvVideo.style.display = 'block';
+            tvVideo.muted = isMuted;
+
+            if (typeof Hls !== 'undefined' && Hls.isSupported()) {
+                if (activeHls) activeHls.destroy();
+                activeHls = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 10 });
+                activeHls.loadSource(streamUrl);
+                activeHls.attachMedia(tvVideo);
+                activeHls.on(Hls.Events.MANIFEST_PARSED, () => {
+                    tvVideo.play().catch(() => {});
+                    if (noiseContainer) noiseContainer.style.opacity = '0';
+                    if (statusBadge) {
+                        statusBadge.textContent = "LIVE";
+                        statusBadge.className = "status-badge";
+                    }
+                    updatePlayPauseUI(false);
+                });
+                activeHls.on(Hls.Events.ERROR, (event, data) => {
+                    if (data.fatal) {
+                        console.warn('Fatal HLS error:', data);
+                    }
+                });
+            } else {
+                tvVideo.src = streamUrl;
+                tvVideo.play().catch(() => {});
+                tvVideo.onloadedmetadata = () => {
+                    if (noiseContainer) noiseContainer.style.opacity = '0';
+                    if (statusBadge) {
+                        statusBadge.textContent = "LIVE";
+                        statusBadge.className = "status-badge";
+                    }
+                    updatePlayPauseUI(false);
+                };
+            }
+        }
+
+        function playNativeVideo(streamUrl, videoId, noiseContainer, statusBadge) {
+            if (activeHls) { activeHls.destroy(); activeHls = null; }
+            const tvVideo = document.getElementById('tv-video');
+            const iframe = document.getElementById('video-0');
+            if (iframe) { iframe.src = ''; iframe.style.display = 'none'; }
+            if (!tvVideo) return;
+
+            tvVideo.style.display = 'block';
+            tvVideo.muted = isMuted;
+            tvVideo.src = streamUrl;
+            tvVideo.load();
+            tvVideo.play().catch(() => {});
+
+            tvVideo.onplaying = () => {
+                if (noiseContainer) noiseContainer.style.opacity = '0';
+                if (statusBadge) {
+                    statusBadge.textContent = "LIVE";
+                    statusBadge.className = "status-badge";
+                }
+                updatePlayPauseUI(false);
+            };
+
+            tvVideo.onerror = () => {
+                console.warn('Native stream error, falling back to YouTube iframe');
+                fallbackToIframe(videoId, noiseContainer, statusBadge);
+            };
+        }
+
+        function fallbackToIframe(videoId, noiseContainer, statusBadge) {
+            if (activeHls) { activeHls.destroy(); activeHls = null; }
+            const tvVideo = document.getElementById('tv-video');
+            const iframe = document.getElementById('video-0');
+            if (tvVideo) {
+                tvVideo.pause();
+                tvVideo.removeAttribute('src');
+                tvVideo.style.display = 'none';
+            }
+            if (iframe) {
+                iframe.style.display = 'block';
+                iframe.src = buildEmbedUrl(videoId, true);
+                iframe.onload = () => {
+                    if (noiseContainer) noiseContainer.style.opacity = '0';
+                    if (statusBadge) {
+                        statusBadge.textContent = "LIVE";
+                        statusBadge.className = "status-badge";
+                    }
+                    updatePlayPauseUI(false);
+                };
+            }
+        }
+
         function initStreams() {
             for (let i = 0; i < 1; i++) {
                 const channel = config.channels[i];
+                const tvVideo = document.getElementById('tv-video');
                 const iframe = document.getElementById(`video-${i}`);
                 const statusBadge = document.getElementById(`status-${i}`);
                 const qualityBadge = document.getElementById(`quality-${i}`);
@@ -870,29 +1162,53 @@
                     logo.style.display = 'none';
                 }
 
-                const videoId = channel ? getYouTubeId(channel.url) : '';
-                if (!videoId) {
+                const rawUrl = channel ? (channel.url || '').trim() : '';
+                const videoId = getYouTubeId(rawUrl);
+
+                if (!rawUrl && !videoId) {
                     statusBadge.textContent = "OFFLINE";
                     statusBadge.className = "status-badge error";
                     noiseContainer.style.opacity = '1';
-                    iframe.src = '';
+                    if (tvVideo) { tvVideo.src = ''; tvVideo.style.display = 'none'; }
+                    if (iframe) { iframe.src = ''; iframe.style.display = 'none'; }
                     continue;
                 }
 
                 noiseContainer.style.opacity = '1';
                 statusBadge.textContent = "LOADING";
                 statusBadge.className = "status-badge loading";
-                qualityBadge.textContent = "480p SD";
+                qualityBadge.textContent = "HD FEED";
 
-                // Build default grid-view URL (muted, 480p, no controls)
-                iframe.src = buildEmbedUrl(videoId, false);
+                // Bind video state events
+                if (tvVideo) {
+                    tvVideo.onplay = () => updatePlayPauseUI(false);
+                    tvVideo.onpause = () => updatePlayPauseUI(true);
+                    tvVideo.onvolumechange = () => updateMuteUI(tvVideo.muted);
+                }
 
-                // Simple load event watcher to hide noise
-                iframe.onload = () => {
-                    noiseContainer.style.opacity = '0';
-                    statusBadge.textContent = "LIVE";
-                    statusBadge.className = "status-badge";
-                };
+                // 1. Direct HLS (.m3u8) stream
+                if (rawUrl.includes('.m3u8')) {
+                    playHlsStream(rawUrl, noiseContainer, statusBadge);
+                } else {
+                    // 2. YouTube Stream -> resolve optimal stream format
+                    const targetUrl = rawUrl || ('https://www.youtube.com/watch?v=' + videoId);
+                    const resolveUrl = `/api/youtube/resolve?url=${encodeURIComponent(targetUrl)}`;
+                    fetch(resolveUrl)
+                        .then(r => r.json())
+                        .then(info => {
+                            if (info && info.format === 'hls' && info.streamUrl) {
+                                playHlsStream(info.streamUrl, noiseContainer, statusBadge);
+                            } else if (info && info.streamUrl) {
+                                playNativeVideo(info.streamUrl, videoId, noiseContainer, statusBadge);
+                            } else {
+                                playNativeVideo(`/api/youtube/stream?url=${encodeURIComponent(targetUrl)}`, videoId, noiseContainer, statusBadge);
+                            }
+                        })
+                        .catch(err => {
+                            console.warn('Resolve error, direct stream fallback:', err);
+                            playNativeVideo(`/api/youtube/stream?url=${encodeURIComponent(targetUrl)}`, videoId, noiseContainer, statusBadge);
+                        });
+                }
             }
         }
 
@@ -901,40 +1217,15 @@
             const container = document.getElementById('viewer-deck');
             const header = document.getElementById('main-header');
             const isFocused = element.classList.contains('focused');
-            const index = parseInt(element.getAttribute('data-index'));
 
             if (isFocused) {
                 exitFocus();
                 return;
             }
 
-            // Collapse other elements, mute them, load them in 480p
-            document.querySelectorAll('.player-wrapper').forEach(p => {
-                const pIndex = parseInt(p.getAttribute('data-index'));
-                if (pIndex !== index && p.classList.contains('focused')) {
-                    p.classList.remove('focused');
-                    const otherIframe = document.getElementById(`video-${pIndex}`);
-                    const otherChannel = config.channels[pIndex];
-                    if (otherChannel) {
-                        otherIframe.src = buildEmbedUrl(getYouTubeId(otherChannel.url), false);
-                        document.getElementById(`quality-${pIndex}`).textContent = "480p SD";
-                    }
-                }
-            });
-
-            // Expand this element
             if (header) header.classList.add('focus-active');
             container.classList.add('has-focused');
             element.classList.add('focused');
-
-            // Upgrade resolution (720p) and unmute
-            const focusedIframe = document.getElementById(`video-${index}`);
-            const focusedChannel = config.channels[index];
-            if (focusedChannel) {
-                const videoId = getYouTubeId(focusedChannel.url);
-                focusedIframe.src = buildEmbedUrl(videoId, true);
-                document.getElementById(`quality-${index}`).textContent = "720p HD";
-            }
         }
 
         // Exit focus
@@ -948,16 +1239,7 @@
             container.classList.remove('has-focused');
 
             document.querySelectorAll('.player-wrapper').forEach(p => {
-                if (p.classList.contains('focused')) {
-                    p.classList.remove('focused');
-                    const index = parseInt(p.getAttribute('data-index'));
-                    const iframe = document.getElementById(`video-${index}`);
-                    const channel = config.channels[index];
-                    if (channel) {
-                        iframe.src = buildEmbedUrl(getYouTubeId(channel.url), false);
-                        document.getElementById(`quality-${index}`).textContent = "480p SD";
-                    }
-                }
+                p.classList.remove('focused');
             });
         }
 
@@ -995,10 +1277,196 @@
             syncInputsWithConfig();
         }
 
+        // OSD Status Badge
+        let _badgeTimer = null;
+        function showBadge(text) {
+            const badge = document.getElementById('deck-osd-badge');
+            if (!badge) return;
+            badge.textContent = text;
+            badge.classList.add('visible');
+            clearTimeout(_badgeTimer);
+            _badgeTimer = setTimeout(() => {
+                if (badge) badge.classList.remove('visible');
+            }, 3200);
+        }
+
+        function getActiveSlug() {
+            return 'youtube';
+        }
+
+        function saveCanvasAsJpg(canvas) {
+            const slug = 'youtube';
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+            const filename = `${slug}_${canvas.width}x${canvas.height}_${stamp}.jpg`;
+
+            const downloadHref = href => {
+                const a = document.createElement('a');
+                a.href = href;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                showBadge(`SAVED ${canvas.width}x${canvas.height}: ${filename}`);
+            };
+
+            if (canvas.toBlob) {
+                canvas.toBlob(blob => {
+                    if (!blob) {
+                        showBadge('CAPTURE FAILED');
+                        return;
+                    }
+                    const url = URL.createObjectURL(blob);
+                    downloadHref(url);
+                    setTimeout(() => URL.revokeObjectURL(url), 4000);
+                }, 'image/jpeg', 0.95);
+            } else {
+                downloadHref(canvas.toDataURL('image/jpeg', 0.95));
+            }
+        }
+
+        async function downloadYouTubeThumbnail(videoId) {
+            const slug = 'youtube';
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+            const candidates = [
+                `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`,
+                `https://i.ytimg.com/vi/${videoId}/sddefault.jpg`,
+                `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+                `https://img.youtube.com/vi/${videoId}/0.jpg`
+            ];
+
+            for (const url of candidates) {
+                try {
+                    const resp = await fetch(url);
+                    if (resp.ok) {
+                        const blob = await resp.blob();
+                        if (blob.size > 2500) {
+                            const filename = `${slug}_cover_${stamp}.jpg`;
+                            const blobUrl = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = blobUrl;
+                            a.download = filename;
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
+                            setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+                            showBadge(`SAVED COVER: ${filename}`);
+                            return true;
+                        }
+                    }
+                } catch (e) {}
+            }
+            showBadge('CAPTURE FAILED');
+            return false;
+        }
+
+        // Setup Video Recorder bound directly to native <video id="tv-video"> (zero screen-sharing popups!)
+        let videoRecorder = null;
+        function initVideoRecorder() {
+            const tvVideo = document.getElementById('tv-video');
+            const savedRecFormat = localStorage.getItem('youtube_record_format') || localStorage.getItem('tv_record_format') || 'mp4';
+            videoRecorder = (window.TVVideoRecorder || window.TVWebpRecorder)
+                ? (window.TVVideoRecorder || window.TVWebpRecorder).createVideoRecorder({
+                    video: tvVideo,
+                    segmentDurationMs: 10000, // Short testing period: 10s auto-segment rotation
+                    defaultFormat: savedRecFormat,
+                    getChannelName: () => 'youtube',
+                    onStatus: msg => showBadge(msg),
+                    onStateChange: isRec => {
+                        const btn = document.getElementById('record-btn');
+                        const lbl = document.getElementById('record-btn-label');
+                        const fmtBtn = document.getElementById('rec-format-btn');
+                        if (btn) btn.classList.toggle('rec-active', isRec);
+                        if (lbl) lbl.textContent = isRec ? 'STOP' : 'REC';
+                        if (fmtBtn) fmtBtn.disabled = isRec;
+                    }
+                })
+                : null;
+
+            if (videoRecorder) {
+                updateRecFormatUI(videoRecorder.getFormat());
+            }
+        }
+
+        function updateRecFormatUI(fmt) {
+            const lbl = document.getElementById('rec-format-label');
+            const btn = document.getElementById('record-btn');
+            const fmtBtn = document.getElementById('rec-format-btn');
+            const upper = (fmt || 'mp4').toUpperCase();
+            if (lbl) lbl.textContent = upper;
+            if (btn) btn.title = `Record Stream (${upper}) [R]`;
+            if (fmtBtn) fmtBtn.title = `Recording Format: Switch MP4 / WEBM (Current: ${upper})`;
+        }
+
+        function toggleRecordFormat() {
+            if (!videoRecorder || videoRecorder.isRecording()) return;
+            const current = videoRecorder.getFormat();
+            const next = current === 'mp4' ? 'webm' : 'mp4';
+            videoRecorder.setFormat(next);
+            localStorage.setItem('youtube_record_format', next);
+            localStorage.setItem('tv_record_format', next);
+            updateRecFormatUI(next);
+            showBadge(`RECORD FORMAT: ${next.toUpperCase()}`);
+        }
+
+        function toggleRecord() {
+            const videoEl = document.getElementById('tv-video');
+            if (videoRecorder && videoRecorder.isRecording()) {
+                videoRecorder.stop();
+                return;
+            }
+            if (!videoEl || videoEl.style.display === 'none' || videoEl.readyState < 1 || !videoEl.videoWidth) {
+                showBadge('NO VIDEO TO RECORD');
+                return;
+            }
+            if (videoRecorder) videoRecorder.start();
+        }
+
+        // Direct screenshot from <video> (identical to news.html, zero screen-sharing popups!)
+        async function captureScreenshot() {
+            const videoEl = document.getElementById('tv-video');
+            const videoId = getYouTubeId(config.channels && config.channels[0]?.url);
+
+            if (videoEl && videoEl.style.display !== 'none' && videoEl.readyState >= 1 && videoEl.videoWidth > 0) {
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = videoEl.videoWidth;
+                    canvas.height = videoEl.videoHeight;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+
+                    const videoFilter = window.getComputedStyle(videoEl).filter;
+                    if (videoFilter && videoFilter !== 'none') {
+                        ctx.filter = videoFilter;
+                    }
+                    ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+                    saveCanvasAsJpg(canvas);
+                    return;
+                } catch (err) {
+                    console.warn('Direct canvas draw error:', err);
+                }
+            }
+
+            // Direct thumbnail download fallback without ANY sharing tool
+            if (videoId) {
+                await downloadYouTubeThumbnail(videoId);
+                return;
+            }
+
+            showBadge('NO VIDEO TO CAPTURE');
+        }
+
         // DOM Listeners
         document.addEventListener('DOMContentLoaded', () => {
             loadConfig();
             initStreams();
+            initVideoRecorder();
             syncInputsWithConfig();
 
             // Top bar URL apply handlers
@@ -1015,6 +1483,26 @@
                     }
                 });
             }
+
+            // Play / Pause & Mute Handlers
+            const playPauseBtn = document.getElementById('play-pause-btn');
+            if (playPauseBtn) playPauseBtn.addEventListener('click', togglePlayPause);
+
+            const muteBtn = document.getElementById('mute-btn');
+            if (muteBtn) muteBtn.addEventListener('click', toggleVolumeMute);
+
+            // Screen Capture & Recording Handlers
+            const snapBtn = document.getElementById('snap-btn');
+            if (snapBtn) snapBtn.addEventListener('click', captureScreenshot);
+
+            const recordBtn = document.getElementById('record-btn');
+            if (recordBtn) recordBtn.addEventListener('click', toggleRecord);
+
+            const recFormatBtn = document.getElementById('rec-format-btn');
+            if (recFormatBtn) recFormatBtn.addEventListener('click', toggleRecordFormat);
+
+            const fullscreenBtn = document.getElementById('fullscreen-btn');
+            if (fullscreenBtn) fullscreenBtn.addEventListener('click', toggleFullScreen);
 
             // CRT Scanline Toggle
             const toggleScanlinesBtn = document.getElementById('toggle-scanlines');
@@ -1078,18 +1566,6 @@
                 }
             };
 
-            // Volume mute state
-            let isMuted = false;
-            function toggleVolumeMute() {
-                isMuted = !isMuted;
-                document.querySelectorAll('iframe.player-frame').forEach(iframe => {
-                    if (iframe.contentWindow) {
-                        const cmd = isMuted ? 'mute' : 'unMute';
-                        iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: cmd, args: '' }), '*');
-                    }
-                });
-            }
-
             function toggleFullScreen() {
                 if (!document.fullscreenElement) {
                     document.documentElement.requestFullscreen().catch(err => console.log('Fullscreen error:', err));
@@ -1100,7 +1576,7 @@
                 }
             }
 
-            // Keyboard Navigation & Shortcuts ('f' for Full mode, 'm' for Mute/Unmute)
+            // Keyboard Navigation & Shortcuts ('Space'/'k' for Play/Pause, 'm' for Mute/Unmute, 'p' for Screenshot, 'r' for Record, 'f' for Fullscreen)
             document.addEventListener('keydown', (e) => {
                 // Ignore keyboard shortcuts when typing in input fields
                 if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
@@ -1116,12 +1592,21 @@
 
                 const key = e.key;
 
-                if (key === 'f' || key === 'F') {
+                if (key === ' ' || key === 'k' || key === 'K') {
                     e.preventDefault();
-                    toggleFullScreen();
+                    togglePlayPause();
                 } else if (key === 'm' || key === 'M') {
                     e.preventDefault();
                     toggleVolumeMute();
+                } else if (key === 'f' || key === 'F') {
+                    e.preventDefault();
+                    toggleFullScreen();
+                } else if (key === 'p' || key === 'P') {
+                    e.preventDefault();
+                    captureScreenshot();
+                } else if (key === 'r' || key === 'R') {
+                    e.preventDefault();
+                    toggleRecord();
                 } else if (key === 'Escape') {
                     e.preventDefault();
                     const modal = document.getElementById('config-modal');

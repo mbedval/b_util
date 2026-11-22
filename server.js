@@ -2,6 +2,7 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const { Readable } = require('stream');
+const { spawn, execFile } = require('child_process');
 const { getFilesForFolder, generateFilesJs, FOLDERS, FOLDER_MAP } = require('./generate');
 
 // LiveReload Setup
@@ -211,6 +212,122 @@ app.get('/api/hls-proxy', async (req, res) => {
   } catch (e) {
     return res.status(502).json({ error: e.message });
   }
+});
+
+// YouTube stream extraction cache
+const ytStreamCache = new Map();
+
+function resolveYouTubeUrl(targetUrl, callback) {
+  const cached = ytStreamCache.get(targetUrl);
+  if (cached && (Date.now() - cached.timestamp < 10 * 60 * 1000)) {
+    return callback(null, cached.urls);
+  }
+
+  const args = ['-m', 'yt_dlp', '--js-runtimes', `node:${process.execPath}`, '-g', targetUrl];
+  execFile('python3', args, { timeout: 30000 }, (err, stdout, stderr) => {
+    if (err) {
+      return callback(err);
+    }
+    const urls = stdout.trim().split('\n').filter(Boolean);
+    if (!urls.length) {
+      return callback(new Error('No stream URLs returned by yt-dlp'));
+    }
+    ytStreamCache.set(targetUrl, { urls, timestamp: Date.now() });
+    callback(null, urls);
+  });
+}
+
+// Resolution endpoint that returns JSON info with optimal playback method
+app.get('/api/youtube/resolve', (req, res) => {
+  const targetUrl = req.query.url;
+  if (!targetUrl) {
+    return res.status(400).json({ error: 'Missing url parameter' });
+  }
+
+  resolveYouTubeUrl(targetUrl, (err, urls) => {
+    if (err) {
+      console.error('[YouTube Resolve] Error:', err.message);
+      return res.status(502).json({ error: err.message });
+    }
+
+    const vUrl = urls[0];
+    if (vUrl.includes('.m3u8') || vUrl.includes('manifest')) {
+      return res.json({
+        format: 'hls',
+        streamUrl: `/api/hls-proxy?url=${encodeURIComponent(vUrl)}`,
+        directUrl: vUrl
+      });
+    }
+
+    return res.json({
+      format: 'mp4',
+      streamUrl: `/api/youtube/stream?url=${encodeURIComponent(targetUrl)}`
+    });
+  });
+});
+
+// Stream endpoint for YouTube URLs -> converts to fragmented MP4 for native <video> element playback
+app.get('/api/youtube/stream', (req, res) => {
+  const targetUrl = req.query.url;
+  if (!targetUrl) {
+    return res.status(400).json({ error: 'Missing url parameter' });
+  }
+
+  console.log(`[YouTube Stream] Resolving stream for: ${targetUrl}`);
+
+  resolveYouTubeUrl(targetUrl, (err, urls) => {
+    if (err) {
+      console.error('[YouTube Stream] yt-dlp error:', err.message);
+      return res.status(502).json({ error: 'Failed to extract video streams: ' + err.message });
+    }
+
+    const vUrl = urls[0];
+    const aUrl = urls[1] || urls[0];
+
+    // If single or master URL is an m3u8 playlist, redirect to local HLS proxy
+    if (vUrl.includes('.m3u8') || vUrl.includes('manifest')) {
+      return res.redirect(`/api/hls-proxy?url=${encodeURIComponent(vUrl)}`);
+    }
+
+    // Remux via ffmpeg into fragmented MP4 stream
+    res.setHeader('Content-Type', 'video/mp4');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'no-cache');
+
+    const ffmpegArgs = [
+      '-re',
+      '-ss', '0',
+      '-i', vUrl,
+      '-i', aUrl,
+      '-map', '0:v:0',
+      '-map', '1:a:0?',
+      '-c:v', 'copy',
+      '-c:a', 'aac',
+      '-b:a', '128k',
+      '-f', 'mp4',
+      '-movflags', 'frag_keyframe+empty_moov+default_base_moof',
+      'pipe:1'
+    ];
+
+    const ffmpeg = spawn('ffmpeg', ffmpegArgs);
+
+    ffmpeg.stdout.pipe(res);
+
+    ffmpeg.stderr.on('data', () => {}); // silence ffmpeg logs
+
+    req.on('close', () => {
+      try {
+        ffmpeg.kill('SIGKILL');
+      } catch (e) {}
+    });
+
+    ffmpeg.on('error', (procErr) => {
+      console.error('[YouTube Stream] ffmpeg error:', procErr);
+      if (!res.headersSent) {
+        res.status(500).json({ error: procErr.message });
+      }
+    });
+  });
 });
 
 // Serve static files from the root directory
