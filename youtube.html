@@ -1371,7 +1371,7 @@
             videoRecorder = (window.TVVideoRecorder || window.TVWebpRecorder)
                 ? (window.TVVideoRecorder || window.TVWebpRecorder).createVideoRecorder({
                     video: tvVideo,
-                    segmentDurationMs: 10000, // Short testing period: 10s auto-segment rotation
+                    segmentDurationMs: 59000, // 59s auto-segment rotation
                     defaultFormat: savedRecFormat,
                     getChannelName: () => 'youtube',
                     onStatus: msg => showBadge(msg),

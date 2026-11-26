@@ -1,0 +1,415 @@
+{
+  "categories": [
+    {
+      "id": "business",
+      "name": "Business",
+      "channels": [
+        {
+          "name": "CNBC Awaaz",
+          "url": "https://n18syndication.akamaized.net/bpk-tv/CNBC_Awaaz_NW18_MOB/output01/master.m3u8",
+          "dir": "West"
+        },
+        {
+          "name": "Zee Business",
+          "url": "https://dwby15d04agvq.cloudfront.net/index_5.m3u8",
+          "dir": "South"
+        },
+        {
+          "name": "NDTV Profit",
+          "url": "https://ndtvprofit.akamaized.net/hls/live/2107404/ndtvprofit/chunklist_5.m3u8",
+          "dir": "East"
+        },
+        {
+          "name": "CNBC TV18",
+          "url": "https://n18syndication.akamaized.net/bpk-tv/CNBC_Tv18_Prime_HD_NW18_MOB/output01/index.m3u8",
+          "dir": "NE"
+        },
+        {
+          "name": "CNBC Bajar",
+          "url": "https://n18syndication.akamaized.net/bpk-tv/CNBC_Bazaar_NW18_MOB/output01/master.m3u8",
+          "dir": "SE"
+        }
+      ]
+    },
+    {
+      "id": "hindi",
+      "name": "Hindi",
+      "channels": [
+        {
+          "name": "Aaj Tak",
+          "url": "https://feeds.intoday.in/aajtak/api/aajtakhd/master.m3u8",
+          "dir": "NE"
+        },
+        {
+          "name": "Zee News",
+          "url": "https://dknttpxmr0dwf.cloudfront.net/index_57.m3u8",
+          "dir": "SE"
+        },
+        {
+          "name": "Times Now Navbharat",
+          "url": "https://raw.githubusercontent.com/amazeyourself/adaptive-streams/refs/heads/main/streams/in/YuppTV/TimesNowNavbharat.m3u8",
+          "dir": "SW"
+        },
+        {
+          "name": "DD News",
+          "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/0811cd8c37ca4c409d5385a6cd2fa18b/index.m3u8",
+          "dir": "NW"
+        },
+        {
+          "name": "TV9 Bharatvarsh",
+          "url": "https://dyjmyiv3bp2ez.cloudfront.net/pub-iotv9hinjzgtpe/liveabr/playlist.m3u8",
+          "dir": "NE"
+        },
+        {
+          "name": "Republic Hindi",
+          "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/7e8b490d6b9c4013a3e3e874aa352212/index.m3u8",
+          "dir": "West"
+        },
+        {
+          "name": "Zoom",
+          "url": "https://dai.google.com/linear/hls/event/JCAm25qkRXiKcK1AJMlvKQ/master.m3u8",
+          "dir": "NE",
+          "logo": "https://jiotvimages.cdn.jio.com/dare_images/images/Zoom.png"
+        }
+      ]
+    },
+    {
+      "id": "english",
+      "name": "English",
+      "channels": [
+        {
+          "name": "WION",
+          "url": "http://vg-zeefta.akamaized.net/ptnr-yupptv/title-wion/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/20c3c0d9-0256-43fe-bca6-70fdd490b957/main.m3u8",
+          "dir": "NE"
+        },
+        {
+          "name": "Republic World",
+          "url": "https://samsung-republictv.amagi.tv/ts-ap-s1-n1/playlist/samsungin-republictv-samsungindia/playlist.m3u8",
+          "dir": "NW"
+        },
+        {
+          "name": "Bloomberg Asia",
+          "url": "https://www.bloomberg.com/media-manifest/streams/asia.m3u8",
+          "dir": "East"
+        },
+        {
+          "name": "Bloomberg USA",
+          "url": "http://23.237.104.106:8080/USA_BLOOMBERG/index.m3u8",
+          "dir": "North"
+        },
+        {
+          "name": "CNBC UK",
+          "url": "https://amg01079-nbcuuk-amg01079c2-samsung-gb-1258.playouts.now.amagi.tv/playlist.m3u8",
+          "dir": "NW"
+        },
+        {
+          "name": "CNN News18",
+          "url": "https://n18syndication.akamaized.net/bpk-tv/CNN_News18_NW18_MOB/output01/master.m3u8",
+          "dir": "SW"
+        }
+      ]
+    },
+    {
+      "id": "gujarati",
+      "name": "Gujarati",
+      "channels": [
+        {
+          "name": "ABP Asmita",
+          "url": "https://d2l4ar6y3mrs4k.cloudfront.net/live-streaming/asmita-livetv/master.m3u8",
+          "dir": "SE"
+        },
+        {
+          "name": "News18 Gujarati",
+          "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Gujarati_NW18_MOB/output01/master.m3u8",
+          "dir": "NE"
+        },
+        {
+          "name": "Gujarat First",
+          "url": "https://mumt03.tangotv.in/Dsly5z3HGUJARATFIRST/index.m3u8",
+          "dir": "West"
+        },
+        {
+          "name": "TV9 Gujarati",
+          "url": "https://d2l4ar6y3mrs4k.cloudfront.net/live-streaming/asmita-livetv/master.m3u8",
+          "dir": "East"
+        }
+      ]
+    },
+    {
+      "id": "rajasthani",
+      "name": "Rajasthani",
+      "channels": [
+        {
+          "name": "News18 Rajasthan",
+          "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Rajasthan_NW18_MOB/output01/master.m3u8",
+          "dir": "NW"
+        },
+        {
+          "name": "Zee Rajasthan",
+          "url": "https://vg-zeefta.akamaized.net/ptnr-yupptv/title-zeerajashthannews/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/8e864b9a-1681-41a0-99a6-387490bc5b24/main.m3u8",
+          "dir": "West"
+        },
+        {
+          "name": "NDTV Rajasthan",
+          "url": "https://ndtvregional.akamaized.net/hls/live/2102726-b/ndtvraj/master_1.m3u8",
+          "dir": "North"
+        },
+        {
+          "name": "DD Rajasthan",
+          "url": "https://cdn-1.pishow.tv/live/34/master.m3u8",
+          "dir": "East"
+        }
+      ]
+    },
+    {
+      "id": "music",
+      "name": "Music",
+      "channels": [
+        {
+          "name": "9X Jalwa",
+          "url": "https://wiselp.wiseplayout.com/9X_Jalwa/master.m3u8",
+          "dir": "SE"
+        },
+        {
+          "name": "9X Jhakaas",
+          "url": "https://wiselp.wiseplayout.com/9X_Jhakaas/master.m3u8",
+          "dir": "NE"
+        },
+        {
+          "name": "9X Tashan",
+          "url": "https://wiselp.wiseplayout.com/9X_Tashan/master.m3u8",
+          "dir": "SW"
+        },
+        {
+          "name": "Stingray Pop Adult",
+          "url": "https://lotus.stingray.com/manifest/ose-104ads-montreal/samsungtvplus/master.m3u8",
+          "dir": "South"
+        }
+      ]
+    },
+    {
+      "id": "internation_moviz",
+      "name": "Internation Moviz",
+      "channels": [
+        {
+          "name": "36 TV Huacho",
+          "url": "https://live-evg10.tv360.bitel.com.pe/bitel/36tvSRT/playlist.m3u8",
+          "dir": "West"
+        },
+        {
+          "name": "Pluto Movies 1",
+          "url": "https://jmp2.uk/plu-5c5c3b948002db3c3e0b262e.m3u8",
+          "dir": "North"
+        },
+        {
+          "name": "Romance LA",
+          "url": "https://jmp2.uk/plu-5dd7ea2aeab5230009986735.m3u8",
+          "dir": "NE"
+        },
+        {
+          "name": "Movies GB",
+          "url": "https://jmp2.uk/plu-5ad8d3a31b95267e225e4e09.m3u8",
+          "dir": "South"
+        },
+        {
+          "name": "TV Romance",
+          "url": "https://jmp2.uk/plu-5a66795ef91fef2c7031c599.m3u8",
+          "dir": "East"
+        }
+      ]
+    },
+    {
+      "id": "international_news",
+      "name": "International News",
+      "channels": [
+        {
+          "name": "Press TV",
+          "url": "https://presstv.ir/Live/hls/live.m3u8",
+          "dir": "West"
+        },
+        {
+          "name": "cmac1",
+          "url": "https://reflect-vod-cmac.cablecast.tv/live-11/live/stream-1/live.m3u8",
+          "dir": "NW"
+        },
+        {
+          "name": "WION",
+          "url": "http://vg-zeefta.akamaized.net/ptnr-yupptv/title-wion/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/20c3c0d9-0256-43fe-bca6-70fdd490b957/main.m3u8",
+          "dir": "NE"
+        },
+        {
+          "name": "Bloomberg Asia",
+          "url": "https://www.bloomberg.com/media-manifest/streams/asia.m3u8",
+          "dir": "East"
+        },
+        {
+          "name": "CNBC UK",
+          "url": "https://amg01079-nbcuuk-amg01079c2-samsung-gb-1258.playouts.now.amagi.tv/playlist.m3u8",
+          "dir": "NW"
+        }
+      ]
+    },
+    {
+      "id": "lifestyle",
+      "name": "Lifestyle",
+      "channels": [
+        {
+          "name": "Global Fashion",
+          "url": "https://pubgfc.teleosmedia.com/linear/globalfashionchannel/globalfashionchannel/playlist.m3u8",
+          "dir": "NE"
+        },
+        {
+          "name": "FashionTV Paris",
+          "url": "https://edge-fast3.evrideo.tv/bfdbb576-83f7-11f0-9f89-0200170e3e04_1000028043_HLS/manifest.m3u8",
+          "dir": "SE"
+        },
+        {
+          "name": "FashionBox",
+          "url": "https://dash2.antik.sk/live/test_fashionbox_medium_atk/playlist.m3u8",
+          "dir": "SW"
+        },
+        {
+          "name": "FashionTV Secrets",
+          "url": "https://ssai.aniview.com/api/v1/hls/stream.m3u8?AVS_SSAIID=67c0c39764ad6f7dab07aa0b&AV_CLIENT_SECTION=ftv_secrets&content_livestream=1",
+          "dir": "NW"
+        },
+        {
+          "name": "Kaloopy TV (1080p)",
+          "url": "https://kaloopy-live.b-cdn.net/hls/live.m3u8",
+          "dir": "North"
+        }
+      ]
+    },
+    {
+      "id": "informative",
+      "name": "Informative",
+      "channels": [
+        {
+          "name": "Docubay",
+          "url": "https://cc-mgr91yrk4pehy.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-mgr91yrk4pehy/playlist.m3u8",
+          "dir": "South"
+        }
+      ]
+    },
+    {
+      "id": "pluto",
+      "name": "Pluto",
+      "channels": [
+        {
+          "name": "Romance LA",
+          "url": "https://jmp2.uk/plu-5dd7ea2aeab5230009986735.m3u8",
+          "dir": "East"
+        },
+        {
+          "name": "Conspiracy",
+          "url": "https://jmp2.uk/plu-5d4ae94ef1a1bbb350ca41bb.m3u8",
+          "dir": "West"
+        },
+        {
+          "name": "Cult",
+          "url": "https://jmp2.uk/plu-5c665db3e6c01b72c4977bc2.m3u8",
+          "dir": "North"
+        },
+        {
+          "name": "Romantici",
+          "url": "https://jmp2.uk/plu-608aa4a4cc92820007b663af.m3u8",
+          "dir": "South"
+        },
+        {
+          "name": "Movies 1",
+          "url": "https://jmp2.uk/plu-5c5c3b948002db3c3e0b262e.m3u8",
+          "dir": "NE"
+        },
+        {
+          "name": "Movies GB",
+          "url": "https://jmp2.uk/plu-5ad8d3a31b95267e225e4e09.m3u8",
+          "dir": "NW"
+        },
+        {
+          "name": "TV Romance",
+          "url": "https://jmp2.uk/plu-5a66795ef91fef2c7031c599.m3u8",
+          "dir": "SE"
+        },
+        {
+          "name": "TDM",
+          "url": "https://video01.brascast.com/juan6318/juan6318/playlist.m3u8",
+          "dir": "SW"
+        }
+      ]
+    },
+    {
+      "id": "pluto_horror",
+      "name": "Pluto Horror",
+      "channels": [
+        {
+          "name": "Horror",
+          "url": "https://jmp2.uk/plu-685041d936c9361b1921c26c.m3u8",
+          "dir": "West"
+        },
+        {
+          "name": "Horror US",
+          "url": "https://jmp2.uk/plu-569546031a619b8f07ce6e25.m3u8",
+          "dir": "East"
+        },
+        {
+          "name": "Sweden",
+          "url": "https://jmp2.uk/plu-63a19e1b9ab2df0007bef7a7.m3u8",
+          "dir": "North"
+        }
+      ]
+    },
+    {
+      "id": "nur",
+      "name": "Nur",
+      "channels": [
+        {
+          "name": "Dating UK",
+          "url": "https://jmp2.uk/plu-692edd6bdb8695f63e14f3b9.m3u8",
+          "dir": "East"
+        },
+        {
+          "name": "Dating Disasters",
+          "url": "https://jmp2.uk/plu-651f239d9c7aeb0008286823.m3u8",
+          "dir": "North"
+        },
+        {
+          "name": "MTV Dating CA",
+          "url": "https://jmp2.uk/plu-64f8a0c230ab3300084369b8.m3u8",
+          "dir": "North"
+        },
+        {
+          "name": "MTV Dating LatAm",
+          "url": "https://jmp2.uk/plu-6851b909954170e0128bc71d.m3u8",
+          "dir": "NE"
+        }
+      ]
+    },
+    {
+      "id": "para",
+      "name": "Para",
+      "channels": [
+        {
+          "name": "Para US",
+          "url": "https://jmp2.uk/plu-5adf96e3e738977e2c31cb04.m3u8",
+          "dir": "NE"
+        },
+        {
+          "name": "Para CA",
+          "url": "https://jmp2.uk/plu-5adf96e3e738977e2c31cb04.m3u8",
+          "dir": "SW"
+        }
+      ]
+    },
+    {
+      "id": "unrated",
+      "name": "Unrated",
+      "channels": [
+        {
+          "name": "Stingray Pop Adult",
+          "url": "https://lotus.stingray.com/manifest/ose-104ads-montreal/samsungtvplus/master.m3u8",
+          "dir": "South"
+        }
+      ]
+    }
+  ]
+}

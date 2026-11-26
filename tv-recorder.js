@@ -53,7 +53,7 @@
 
   /**
    * Create a live <video> -> WebM / MP4 continuous video recorder bound to UI callbacks.
-   * Records continuously until the user explicitly stops; automatically saves 1-minute
+   * Records continuously until the user explicitly stops; automatically saves 59-second
    * clips and immediately continues recording the next clip seamlessly.
    */
   function createVideoRecorder(options = {}) {
@@ -64,9 +64,15 @@
       onStatus,
       onStateChange,
       beforeStart,
-      segmentDurationMs = (typeof window !== 'undefined' && parseInt(localStorage.getItem('tv_record_segment_sec'), 10) * 1000) || 10000, // 10s short testing period
       defaultFormat = 'mp4'
     } = options;
+
+    const storedSec = (typeof window !== 'undefined' && parseInt(localStorage.getItem('tv_record_segment_sec'), 10)) || 0;
+    if (typeof window !== 'undefined' && storedSec > 0 && storedSec < 59) {
+      try { localStorage.setItem('tv_record_segment_sec', '59'); } catch (e) {}
+    }
+    const rawSegmentMs = options.segmentDurationMs || (storedSec >= 59 ? storedSec * 1000 : 0) || 59000;
+    const segmentDurationMs = Math.max(59000, rawSegmentMs); // Minimum recording size: 59 seconds
 
     let mediaRecorder = null;
     let recordedChunks = [];
@@ -175,7 +181,7 @@
       const chunksToSave = [...recordedChunks];
       recordedChunks = [];
 
-      // Save the completed 1-minute clip
+      // Save the completed 59-second clip
       saveSegment(chunksToSave, currentPart);
 
       // Continue recording the next clip seamlessly if still in recording state
@@ -482,7 +488,7 @@
           const totalSec = Math.floor((performance.now() - sessionStartTs) / 1000);
           const segSec = Math.floor((performance.now() - segmentStartTs) / 1000);
 
-          // Rotate clip every 1 minute (segmentDurationMs)
+          // Rotate clip every 59 seconds (segmentDurationMs)
           if (segSec >= Math.floor(segmentDurationMs / 1000)) {
             rotateSegment();
             return;
