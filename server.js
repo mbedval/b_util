@@ -1,5 +1,6 @@
 const express = require('express');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { Readable } = require('stream');
 const { spawn, execFile } = require('child_process');
@@ -327,6 +328,159 @@ app.get('/api/youtube/stream', (req, res) => {
         res.status(500).json({ error: procErr.message });
       }
     });
+  });
+});
+
+// Remux recorded MediaRecorder segments (e.g. Opus-in-MP4 or WebM) to Android-compatible MP4 (H.264 copy + AAC-LC + faststart)
+function probeMediaStreams(filePath) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      'ffprobe',
+      ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name', '-of', 'json', filePath],
+      { timeout: 15000 },
+      (err, stdout) => {
+        if (err) return reject(err);
+        try {
+          const parsed = JSON.parse(stdout || '{}');
+          const streams = Array.isArray(parsed.streams) ? parsed.streams : [];
+          const videoStream = streams.find(s => s.codec_type === 'video');
+          const audioStream = streams.find(s => s.codec_type === 'audio');
+          resolve({
+            hasVideo: Boolean(videoStream),
+            hasAudio: Boolean(audioStream),
+            videoCodec: videoStream ? String(videoStream.codec_name || '').toLowerCase() : '',
+            audioCodec: audioStream ? String(audioStream.codec_name || '').toLowerCase() : ''
+          });
+        } catch (parseErr) {
+          reject(parseErr);
+        }
+      }
+    );
+  });
+}
+
+function safeUnlink(filePath) {
+  if (!filePath) return;
+  fs.unlink(filePath, () => {});
+}
+
+app.post('/api/record/remux', (req, res) => {
+  const srcExt = String(req.query.sourceExt || 'mp4').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'mp4';
+  const id = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  const inputPath = path.join(os.tmpdir(), `butil_rec_in_${id}.${srcExt}`);
+  const outputPath = path.join(os.tmpdir(), `butil_rec_out_${id}.mp4`);
+
+  let cleaned = false;
+  let ffmpegProc = null;
+  const cleanupFiles = () => {
+    if (cleaned) return;
+    cleaned = true;
+    safeUnlink(inputPath);
+    safeUnlink(outputPath);
+  };
+
+  req.on('aborted', () => {
+    if (ffmpegProc) {
+      try { ffmpegProc.kill('SIGKILL'); } catch (e) {}
+    }
+    cleanupFiles();
+  });
+
+  const writeStream = fs.createWriteStream(inputPath);
+  let receivedBytes = 0;
+
+  req.on('data', chunk => {
+    receivedBytes += chunk.length;
+  });
+
+  req.pipe(writeStream);
+
+  writeStream.on('error', err => {
+    console.error('[Record Remux] Write error:', err);
+    cleanupFiles();
+    if (!res.headersSent) res.status(500).json({ error: 'Failed to buffer recording' });
+  });
+
+  writeStream.on('finish', async () => {
+    if (receivedBytes === 0) {
+      cleanupFiles();
+      return res.status(400).json({ error: 'Empty recording payload' });
+    }
+
+    try {
+      const probe = await probeMediaStreams(inputPath);
+      if (!probe.hasVideo && !probe.hasAudio) {
+        cleanupFiles();
+        return res.status(400).json({ error: 'No valid media streams found' });
+      }
+
+      const ffmpegArgs = ['-y', '-i', inputPath];
+      if (probe.hasVideo) {
+        ffmpegArgs.push('-map', '0:v:0');
+        if (probe.videoCodec === 'h264') {
+          ffmpegArgs.push('-c:v', 'copy');
+        } else {
+          ffmpegArgs.push('-c:v', 'libx264', '-crf', '15', '-preset', 'veryfast', '-pix_fmt', 'yuv420p');
+        }
+      }
+      if (probe.hasAudio) {
+        ffmpegArgs.push('-map', '0:a:0');
+        if (probe.audioCodec === 'aac') {
+          ffmpegArgs.push('-c:a', 'copy');
+        } else {
+          ffmpegArgs.push('-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2');
+        }
+      }
+      ffmpegArgs.push('-movflags', '+faststart', '-f', 'mp4', outputPath);
+
+      ffmpegProc = spawn('ffmpeg', ffmpegArgs);
+      let stderrTail = '';
+      ffmpegProc.stderr.on('data', d => {
+        stderrTail = (stderrTail + d.toString()).slice(-2000);
+      });
+
+      ffmpegProc.on('error', procErr => {
+        console.error('[Record Remux] ffmpeg spawn error:', procErr);
+        cleanupFiles();
+        if (!res.headersSent) res.status(500).json({ error: procErr.message });
+      });
+
+      ffmpegProc.on('close', code => {
+        ffmpegProc = null;
+        if (code !== 0) {
+          console.error('[Record Remux] ffmpeg exited with code', code, stderrTail);
+          cleanupFiles();
+          if (!res.headersSent) res.status(500).json({ error: 'ffmpeg remux failed' });
+          return;
+        }
+
+        fs.stat(outputPath, (statErr, stats) => {
+          if (statErr || !stats || stats.size === 0) {
+            cleanupFiles();
+            if (!res.headersSent) res.status(500).json({ error: 'Remuxed output missing' });
+            return;
+          }
+
+          res.setHeader('Content-Type', 'video/mp4');
+          res.setHeader('Content-Length', stats.size);
+          res.setHeader('Cache-Control', 'no-store');
+
+          const readStream = fs.createReadStream(outputPath);
+          readStream.on('error', () => {
+            cleanupFiles();
+            if (!res.headersSent) res.status(500).end();
+            else res.end();
+          });
+          res.on('finish', cleanupFiles);
+          res.on('close', cleanupFiles);
+          readStream.pipe(res);
+        });
+      });
+    } catch (err) {
+      console.error('[Record Remux] Error:', err);
+      cleanupFiles();
+      if (!res.headersSent) res.status(500).json({ error: err.message });
+    }
   });
 });
 

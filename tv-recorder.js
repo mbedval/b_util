@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  function getBestSupportedMimeType(format) {
+  function getBestSupportedMimeType(format, preferH264 = false) {
     if (typeof MediaRecorder === 'undefined') return null;
     const isSupported = type => {
       try {
@@ -14,9 +14,10 @@
     if (format === 'mp4') {
       const mp4Types = [
         'video/mp4;codecs=avc1,mp4a.40.2',
-        'video/mp4;codecs=avc1',
         'video/mp4;codecs=h264,aac',
+        'video/mp4;codecs=avc1',
         'video/mp4;codecs=h264',
+        'video/mp4;codecs=avc1,opus',
         'video/mp4'
       ];
       for (const t of mp4Types) {
@@ -26,14 +27,23 @@
     }
 
     if (format === 'webm') {
-      const webmTypes = [
-        'video/webm;codecs=vp9,opus',
-        'video/webm;codecs=vp8,opus',
-        'video/webm;codecs=h264,opus',
-        'video/webm;codecs=vp9',
-        'video/webm;codecs=vp8',
-        'video/webm'
-      ];
+      const webmTypes = preferH264
+        ? [
+            'video/webm;codecs=h264,opus',
+            'video/webm;codecs=vp9,opus',
+            'video/webm;codecs=vp8,opus',
+            'video/webm;codecs=vp9',
+            'video/webm;codecs=vp8',
+            'video/webm'
+          ]
+        : [
+            'video/webm;codecs=vp9,opus',
+            'video/webm;codecs=vp8,opus',
+            'video/webm;codecs=h264,opus',
+            'video/webm;codecs=vp9',
+            'video/webm;codecs=vp8',
+            'video/webm'
+          ];
       for (const t of webmTypes) {
         if (isSupported(t)) return t;
       }
@@ -49,6 +59,13 @@
     if (getBestSupportedMimeType('webm')) list.push('webm');
     if (!list.length) list.push('webm');
     return list;
+  }
+
+  function isRemuxNeeded(format, mimeType) {
+    if (format !== 'mp4') return false;
+    // Only skip remux if browser guaranteed native AAC inside non-fragmented? Even native Chrome MP4 is fragmented,
+    // so remuxing via ffmpeg (+faststart + AAC check) guarantees Android compatibility without video re-encoding.
+    return typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol);
   }
 
   /**
@@ -85,6 +102,7 @@
     let segmentIndex = 1;
     let statusTimer = null;
     let currentFormat = (defaultFormat || 'mp4').toLowerCase();
+    let captureFormat = currentFormat;
     let currentMimeType = '';
     let captureStreamObj = null;
     let streamToRecord = null;
@@ -97,9 +115,11 @@
     let audioSourceNode = null;
     let audioDestNode = null;
 
-    // Validate format
+    // Validate format (allow 'mp4' when 'webm' capture can be remuxed on server)
     const available = getAvailableFormats();
-    if (!available.includes(currentFormat)) {
+    if (currentFormat !== 'mp4' && currentFormat !== 'webm') {
+      currentFormat = available[0] || 'webm';
+    } else if (!available.includes(currentFormat) && !(currentFormat === 'mp4' && isRemuxNeeded('mp4', ''))) {
       currentFormat = available[0] || 'webm';
     }
 
@@ -125,32 +145,71 @@
       return false;
     }
 
-    function saveSegment(chunks, partNum) {
-      if (!chunks || !chunks.length) return false;
-      try {
-        const ext = currentFormat;
-        const blob = new Blob(chunks, { type: currentMimeType || `video/${ext}` });
-        const chName = (getChannelName && getChannelName()) || 'tv_stream';
-        const slug = chName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-        const w = currentStreamWidth || (video && video.videoWidth ? video.videoWidth : 1920);
-        const h = currentStreamHeight || (video && video.videoHeight ? video.videoHeight : 1080);
-        const now = new Date();
-        const pad = n => String(n).padStart(2, '0');
-        const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-        const partSuffix = `_pt${partNum || 1}`;
-        const filename = `${slug}_${w}x${h}_${stamp}${partSuffix}.${ext}`;
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
 
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
+    async function remuxToAndroidMp4(rawBlob, sourceExt) {
+      const res = await fetch(`/api/record/remux?sourceExt=${encodeURIComponent(sourceExt || 'mp4')}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': rawBlob.type || 'application/octet-stream'
+        },
+        body: rawBlob
+      });
+      if (!res.ok) {
+        throw new Error(`Remux failed (${res.status})`);
+      }
+      const fixedBlob = await res.blob();
+      if (!fixedBlob || fixedBlob.size === 0) {
+        throw new Error('Remux returned empty file');
+      }
+      return fixedBlob;
+    }
+
+    async function saveSegment(chunks, partNum, opts = {}) {
+      if (!chunks || !chunks.length) return false;
+      const targetExt = opts.targetExt || currentFormat;
+      const srcExt = opts.srcExt || captureFormat || targetExt;
+      const mime = opts.mimeType || currentMimeType || `video/${srcExt}`;
+      const chName = (getChannelName && getChannelName()) || 'tv_stream';
+      const slug = chName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      const w = currentStreamWidth || (video && video.videoWidth ? video.videoWidth : 1920);
+      const h = currentStreamHeight || (video && video.videoHeight ? video.videoHeight : 1080);
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+      const partSuffix = `_pt${partNum || 1}`;
+
+      try {
+        const rawBlob = new Blob(chunks, { type: mime });
+        let finalBlob = rawBlob;
+        let finalExt = srcExt;
+
+        if (isRemuxNeeded(targetExt, mime)) {
+          if (opts.showPreparingStatus && onStatus) {
+            onStatus(`FINALIZING ${targetExt.toUpperCase()} AUDIO (PT ${partNum || 1})...`);
+          }
+          try {
+            finalBlob = await remuxToAndroidMp4(rawBlob, srcExt);
+            finalExt = 'mp4';
+          } catch (remuxErr) {
+            console.warn('Server audio remux unavailable, saving raw browser recording:', remuxErr);
+          }
+        }
+
+        const filename = `${slug}_${w}x${h}_${stamp}${partSuffix}.${finalExt}`;
+        triggerDownload(finalBlob, filename);
 
         if (onStatus) {
-          onStatus(`SAVED ${ext.toUpperCase()} (PT ${partNum || 1}): ${filename}`);
+          onStatus(`SAVED ${finalExt.toUpperCase()} (PT ${partNum || 1}): ${filename}`);
         }
         return true;
       } catch (err) {
@@ -181,8 +240,13 @@
       const chunksToSave = [...recordedChunks];
       recordedChunks = [];
 
-      // Save the completed 59-second clip
-      saveSegment(chunksToSave, currentPart);
+      // Save/remux the completed 59-second clip in the background so next segment starts immediately
+      saveSegment(chunksToSave, currentPart, {
+        targetExt: currentFormat,
+        srcExt: captureFormat,
+        mimeType: currentMimeType,
+        showPreparingStatus: false
+      });
 
       // Continue recording the next clip seamlessly if still in recording state
       if (recording && !stopping && streamToRecord) {
@@ -229,12 +293,21 @@
 
       return new Promise(resolve => {
         const handleStop = () => {
-          setTimeout(() => {
+          setTimeout(async () => {
             try {
-              if (recordedChunks.length > 0) {
-                saveSegment(recordedChunks, segmentIndex);
-              }
+              const chunksToSave = [...recordedChunks];
+              const finalPart = segmentIndex;
+              const saveOpts = {
+                targetExt: currentFormat,
+                srcExt: captureFormat,
+                mimeType: currentMimeType,
+                showPreparingStatus: true
+              };
+              const savePromise = chunksToSave.length > 0
+                ? saveSegment(chunksToSave, finalPart, saveOpts)
+                : Promise.resolve(true);
               cleanup();
+              await savePromise;
               resolve(true);
             } catch (err) {
               console.error('Error saving final video segment:', err);
@@ -371,12 +444,16 @@
 
         // Selected format & MIME type
         const fmt = currentFormat;
+        captureFormat = fmt;
         let mime = getBestSupportedMimeType(fmt);
         if (!mime) {
           const altFmt = fmt === 'mp4' ? 'webm' : 'mp4';
-          mime = getBestSupportedMimeType(altFmt);
+          mime = getBestSupportedMimeType(altFmt, fmt === 'mp4');
           if (mime) {
-            currentFormat = altFmt;
+            captureFormat = altFmt;
+            if (!(fmt === 'mp4' && isRemuxNeeded('mp4', mime))) {
+              currentFormat = altFmt;
+            }
           }
         }
         currentMimeType = mime || '';
@@ -437,7 +514,7 @@
         recordedChunks = [];
         segmentIndex = 1;
         recorderOptions = {
-          audioBitsPerSecond: 128000,
+          audioBitsPerSecond: 192000,
           videoBitsPerSecond: 5000000
         };
         if (currentMimeType) {
