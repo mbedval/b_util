@@ -1817,6 +1817,7 @@
 
             // Keyboard Navigation & Shortcuts
             document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
                 // Ignore keyboard shortcuts when typing in input fields
                 if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
                     if (e.key === 'Escape') {

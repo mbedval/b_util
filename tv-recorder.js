@@ -13,8 +13,12 @@
 
     if (format === 'mp4') {
       const mp4Types = [
+        'video/mp4;codecs=avc1.640028,mp4a.40.2',
+        'video/mp4;codecs=avc1.4d4028,mp4a.40.2',
         'video/mp4;codecs=avc1,mp4a.40.2',
         'video/mp4;codecs=h264,aac',
+        'video/mp4;codecs=avc1.640028',
+        'video/mp4;codecs=avc1.4d4028',
         'video/mp4;codecs=avc1',
         'video/mp4;codecs=h264',
         'video/mp4;codecs=avc1,opus',
@@ -471,6 +475,19 @@
         const vSettings = (vTrack && typeof vTrack.getSettings === 'function') ? vTrack.getSettings() : {};
         currentStreamWidth = vSettings.width || (video && video.videoWidth) || 1920;
         currentStreamHeight = vSettings.height || (video && video.videoHeight) || 1080;
+        const streamFps = vSettings.frameRate || 30;
+
+        function computeTargetVideoBitrate(w, h, fps) {
+          const pixels = (w || 1920) * (h || 1080);
+          let base;
+          if (pixels >= 3840 * 2160) base = 24000000;
+          else if (pixels >= 2560 * 1440) base = 16000000;
+          else if (pixels >= 1920 * 1080) base = 12000000;
+          else if (pixels >= 1280 * 720) base = 8000000;
+          else base = 5000000;
+          if (fps > 35) base = Math.min(28000000, Math.round(base * 1.25));
+          return base;
+        }
 
         vTrack.addEventListener('ended', () => {
           if (recording && !stopping) {
@@ -515,7 +532,7 @@
         segmentIndex = 1;
         recorderOptions = {
           audioBitsPerSecond: 192000,
-          videoBitsPerSecond: 5000000
+          videoBitsPerSecond: computeTargetVideoBitrate(currentStreamWidth, currentStreamHeight, streamFps)
         };
         if (currentMimeType) {
           recorderOptions.mimeType = currentMimeType;

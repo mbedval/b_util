@@ -32,6 +32,10 @@
       "name": "🌍 International TV",
       "enabled": true
     },
+    "entertainmentTV": {
+      "name": "🎬 Hindi Entertainment",
+      "enabled": true
+    },
     "iptv": {
       "name": "📡 IP TV",
       "enabled": true

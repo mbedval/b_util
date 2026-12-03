@@ -1,0 +1,128 @@
+{
+  "categories": [
+    {
+      "id": "entertainment",
+      "name": "Entertainment",
+      "channels": [
+        { "name": "StarPlus", "url": "https://d1rc86nwwc9fag.cloudfront.net/260723/starplusuk_2500/chunks.m3u8", "dir": "North" },
+        { "name": "Colors", "url": "https://raw.githubusercontent.com/amazeyourself/adaptive-streams/refs/heads/main/streams/sg/YuppTV/ColorsAPAC.m3u8", "dir": "West" },
+        { "name": "Sony TV HD", "url": "http://38.96.178.205/SONYHD/index.m3u8", "dir": "West", "transcode": true },
+        { "name": "Star Bharat", "url": "https://raw.githubusercontent.com/amazeyourself/adaptive-streams/refs/heads/main/streams/gb/YuppTV/UtsavBharat.m3u8", "dir": "North" },
+        { "name": "Dangal TV", "url": "https://live-dangal.akamaized.net/liveabr/playlist.m3u8", "dir": "North" },
+        { "name": "Dangal 2", "url": "https://live-dangal2.akamaized.net/liveabr/playlist.m3u8", "dir": "North" },
+        { "name": "Shemaroo TV", "url": "https://airtelapp.shemaroo.com/shemarootv/smil:shemarootvadp.smil/playlist.m3u8", "dir": "West" },
+        { "name": "Shemaroo Umang", "url": "https://airtelapp.shemaroo.com/shemarooumang/smil:shemarooumangadp.smil/playlist.m3u8", "dir": "West" },
+        { "name": "Big Magic", "url": "http://103.175.73.12:8080/live/13/13_0.m3u8", "dir": "East" },
+        { "name": "&TV", "url": "https://3f56f997.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/U2Ftc3VuZy1nYl9BbmRUVl9ITFM/playlist.m3u8", "dir": "West" },
+        { "name": "Manoranjan TV", "url": "https://cdn.pishow.tv/ott/live/1013/master.m3u8", "dir": "North" },
+        { "name": "Epic TV", "url": "https://d1fodel5fjpe8b.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/pb-68r9vf9490xt2/master.m3u8?ads.ads_cdn=cf&ads.cdn=cf", "dir": "West" },
+        { "name": "Epic Bharat", "url": "https://dt4psgz92awc5.cloudfront.net/v1/master/071c0467fcd02420cdf0d8a1ca3524b96c27a151/naazara_tv/master.m3u8", "dir": "North" },
+        { "name": "Q TV", "url": "https://fta.ektv.in/live/25/master.m3u8", "dir": "West", "transcode": true },
+        { "name": "MTV India", "url": "https://da86m1sqpm3o0.cloudfront.net/28072023/smil:mtvindia.smil/playlist.m3u8", "dir": "West" },
+        { "name": "Zingabad", "url": "https://stream.ottlive.co.in/zingabad/index.m3u8", "dir": "North" }
+      ]
+    },
+    {
+      "id": "movies",
+      "name": "Movies",
+      "channels": [
+        { "name": "Sony Max", "url": "https://drk6xq0vhn.gpcdn.net/hls/set_max_m4fb8dz2wp6kr9s_720/index.m3u8", "dir": "West" },
+        { "name": "Colors Cineplex", "url": "https://raw.githubusercontent.com/amazeyourself/adaptive-streams/refs/heads/main/streams/gb/YuppTV/ColorsCineplexUK.m3u8", "dir": "West" },
+        { "name": "Zee Cine Classic", "url": "https://amg00862-amg00862c8-amgplt0173.playout.now3.amagi.tv/playlist/amg00862-amg00862c8-amgplt0173/playlist.m3u8", "dir": "West" },
+        { "name": "Zee South Flix", "url": "https://amg00862-amg00862c9-amgplt0173.playout.now3.amagi.tv/playlist/amg00862-amg00862c9-amgplt0173/playlist.m3u8", "dir": "South" },
+        { "name": "Goldmines", "url": "https://mumt04.tangotv.in/m18aqlK4GOLDMINES/index.m3u8", "dir": "West" },
+        { "name": "Goldmines 2", "url": "https://mumt03.tangotv.in/Dsly5z3HGOLDMINES2/index.m3u8", "dir": "West" },
+        { "name": "Goldmines Bollywood", "url": "https://mumt03.tangotv.in/Dsly5z3HGOLDMINESBOLLYWOOD/index.m3u8", "dir": "West" },
+        { "name": "Goldmines Action", "url": "https://fta.ektv.in/live/584/master.m3u8", "dir": "West" },
+        { "name": "Anmol Cinema", "url": "http://103.175.73.12:8080/live/271/271_0.m3u8", "dir": "North" },
+        { "name": "Anmol Cinema 2", "url": "http://103.175.73.12:8080/live/257/257_0.m3u8", "dir": "North" },
+        { "name": "Maha Movie", "url": "https://fta.ektv.in/live/48/48_0.m3u8", "dir": "North" },
+        { "name": "Shemaroo Josh", "url": "https://cdn.pishow.tv/ott/live/337/master.m3u8", "dir": "West" },
+        { "name": "Manoranjan Grand", "url": "https://cdn.pishow.tv/ott/live/1011/master.m3u8", "dir": "North" },
+        { "name": "Shubh Cinema TV", "url": "https://d393sxaxig6bax.cloudfront.net/out/v1/589cf2cf44bf42bb941e817a2240d62e/index.m3u8", "dir": "North" },
+        { "name": "MBC Bollywood", "url": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-bollywood/546eb40d7dcf9a209255dd2496903764/index.m3u8", "dir": "NW" },
+        { "name": "The Movie Club", "url": "https://mumbai-edge.smartplaytv.in/TheMovieClub/index.m3u8", "dir": "West" },
+        { "name": "&TV", "url": "https://3f56f997.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/U2Ftc3VuZy1nYl9BbmRUVl9ITFM/playlist.m3u8", "dir": "West" }
+      ]
+    },
+    {
+      "id": "music",
+      "name": "Music",
+      "channels": [
+        { "name": "9XM", "url": "https://wiselp.wiseplayout.com/9XM/master.m3u8", "dir": "West" },
+        { "name": "9X Jalwa", "url": "https://wiselp.wiseplayout.com/9X_Jalwa/master.m3u8", "dir": "West" },
+        { "name": "Mastiii", "url": "https://mumbai-edge.smartplaytv.in/MastiMusic/index.m3u8", "dir": "West" },
+        { "name": "Music India", "url": "https://fta.ektv.in/live/158/master.m3u8", "dir": "West" },
+        { "name": "YRF Music", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01412-xiaomiasia-yrfmusic-xiaomi/playlist.m3u8", "dir": "West" },
+        { "name": "Shemaroo Filmi Gaane", "url": "https://prod-runn.cdn.runn.tv/shemaroo/stream/smrfgn/playlist.m3u8", "dir": "West" },
+        { "name": "Epic Music", "url": "https://cc-3cyxq80qusspd.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-3cyxq80qusspd/playlist.m3u8", "dir": "West" },
+        { "name": "Zoom", "url": "https://dai.google.com/linear/hls/event/JCAm25qkRXiKcK1AJMlvKQ/master.m3u8", "dir": "NE" },
+        { "name": "E 24", "url": "https://fta.ektv.in/live/159/master.m3u8", "dir": "North" },
+        { "name": "Songdew TV", "url": "https://yuppnimrestreammum.akamaized.net/181224/smil:songdewtv.smil/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b", "dir": "North" },
+        { "name": "Insync", "url": "https://d1msejlow1t3l4.cloudfront.net/fta/insync/playlist.m3u8", "dir": "West" },
+        { "name": "Andy Haryana", "url": "https://mumt03.tangotv.in/Dsly5z3HANDYHARYANA/index.m3u8", "dir": "North" }
+      ]
+    },
+    {
+      "id": "comedy_drama",
+      "name": "Comedy & Drama",
+      "channels": [
+        { "name": "Zee Comedy Nation", "url": "https://amg00862-amg00862c5-amgplt0173.playout.now3.amagi.tv/playlist/amg00862-amg00862c5-amgplt0173/playlist.m3u8", "dir": "West" },
+        { "name": "Zee Dil Se", "url": "https://amg00862-amg00862c6-amgplt0173.playout.now3.amagi.tv/playlist/amg00862-amg00862c6-amgplt0173/playlist.m3u8", "dir": "West" },
+        { "name": "Zee Horror Nights", "url": "https://amg00862-amg00862c7-amgplt0173.playout.now3.amagi.tv/playlist/amg00862-amg00862c7-amgplt0173/playlist.m3u8", "dir": "West" },
+        { "name": "Swastik Stories", "url": "https://amg14122-amg14122c1-amgplt0835.playout.now3.amagi.tv/playout/amg14122/amg14122c1/amgplt0835/amgplt0835.m3u8", "dir": "West" },
+        { "name": "Bollywood Masala", "url": "https://lamhas.net/bollywoodmasala/index.m3u8", "dir": "West" },
+        { "name": "Sony KAL Hindi", "url": "https://wurlsonypicturestv.global.transmit.live/hls/68deeb1c0238cda82df543dd/v1/spt_sonykal_1/lg_us/latest/main/hls/playlist.m3u8", "dir": "West" },
+        { "name": "Alright! TV", "url": "https://d3c7vdfq3tyeyw.cloudfront.net/v1/master/071c0467fcd02420cdf0d8a1ca3524b96c27a151/rusk_media/v1/channel/ruskmedia/germane.m3u8", "dir": "North" },
+        { "name": "Utsav Bharat", "url": "https://d1taaads3ztvmu.cloudfront.net/120723/smil:lifeokuk.smil/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b", "dir": "NW" }
+      ]
+    },
+    {
+      "id": "kids",
+      "name": "Kids",
+      "channels": [
+        { "name": "WOW Kidz", "url": "https://yuppparoriglin.akamaized.net/181224/smil:wowkidzhindi.smil/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b", "dir": "West" },
+        { "name": "The Jungle Book", "url": "https://cc-4bhi5osabejc9.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-4bhi5osabejc9/junglebook.m3u8", "dir": "North" },
+        { "name": "Green Gold TV", "url": "https://cc-szrmqvu8zkg16.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-szrmqvu8zkg16/greengold/stream/grngld/playlist.m3u8", "dir": "South" },
+        { "name": "Epic Kids", "url": "https://cc-t8lqe1o99pszu.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-t8lqe1o99pszu/playlist.m3u8", "dir": "West" },
+        { "name": "Unique TV", "url": "https://fta.ektv.in/live/688/master.m3u8", "dir": "North" }
+      ]
+    },
+    {
+      "id": "devotional",
+      "name": "Devotional",
+      "channels": [
+        { "name": "Aastha HD", "url": "https://aasthaott.akamaized.net/110923/smil:aasthatv.smil/index.m3u8", "dir": "North" },
+        { "name": "Aastha Bhajan", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/218f9e64bdce42369500e93cff50572f/index.m3u8", "dir": "North" },
+        { "name": "Sanskar TV", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/bc57af15b4df4200af5fa4c1d6ab0a72/index.m3u8", "dir": "North" },
+        { "name": "Satsang TV", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/e903e03c2b414ee0b74db68d7779ccad/index.m3u8", "dir": "North" },
+        { "name": "Bhakti Play", "url": "https://cc-pisq3rszc5kpz.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-pisq3rszc5kpz/OTM/OTM_BhaktiFlix-SCTE_SAMSUNG/playlist.m3u8", "dir": "West" },
+        { "name": "Total Bhakti", "url": "https://d34z4embz0hjf6.cloudfront.net/out/v1/d55b3323a9f142638f897378f0b526fe/index.m3u8", "dir": "North" },
+        { "name": "Bhakti Sagar", "url": "https://mumt05.tangotv.in/87NeALx2BHAKTISAGAR/index.m3u8", "dir": "West" },
+        { "name": "Bhakti Dhara", "url": "https://newsliveindia.com:4433/bhaktidhara/index.m3u8", "dir": "North" },
+        { "name": "Ishwar Bhakti TV", "url": "https://mumt05.tangotv.in/87NeALx2ISHWARBHAKTI/index.m3u8", "dir": "North" },
+        { "name": "Divya Bhajan", "url": "https://jmp2.uk/stvp-IN1600002IQ", "dir": "West" },
+        { "name": "Channel Divya", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/40f46fa036df45ee9d28b6eda42eb27c/index.m3u8", "dir": "North" },
+        { "name": "Hare Krsna TV", "url": "https://de3osy3rc63bo.cloudfront.net/v1/master/071c0467fcd02420cdf0d8a1ca3524b96c27a151/hktv/HKTV/HKWebApp/playlist.m3u8", "dir": "West" },
+        { "name": "Hare Krsna Music", "url": "https://d1y1fq5zo7b6pt.cloudfront.net/v1/master/071c0467fcd02420cdf0d8a1ca3524b96c27a151/hkmusic/HKTV/HKMusic/playlist.m3u8", "dir": "West" },
+        { "name": "Hare Krsna Pravachan", "url": "https://dcn72a38509t.cloudfront.net/v1/master/071c0467fcd02420cdf0d8a1ca3524b96c27a151/hkpravachan/HKTV/HKPravachan/playlist.m3u8", "dir": "West" },
+        { "name": "Sadhna TV", "url": "https://mumt05.tangotv.in/87NeALx2SADHNATV/index.m3u8", "dir": "North" },
+        { "name": "Shubh TV", "url": "https://d2g1vdc6ozl2o8.cloudfront.net/out/v1/0a0dc7d7911b4fddbb4dfc963fdd4b9e/index.m3u8", "dir": "North" },
+        { "name": "Vedic", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/5812b1a12b62482f83c38f9c8d34cb5a/index.m3u8", "dir": "North" },
+        { "name": "Om Shanti", "url": "https://webcastcdnbkwsu.b-cdn.net/live/godlywood_1/index.m3u8", "dir": "West" },
+        { "name": "Peace of Mind TV", "url": "https://fta.ektv.in/live/170/master.m3u8", "dir": "North" },
+        { "name": "Awakening TV", "url": "https://d2gvyg6lvauoko.cloudfront.net/230226/awakeningtv/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b", "dir": "North" },
+        { "name": "MH One Shraddha", "url": "https://fta.ektv.in/live/344/master.m3u8", "dir": "North" },
+        { "name": "Shri Shyam TV", "url": "https://7xshreeshyam.akamaized.net/shreeshyamtv/index.m3u8", "dir": "NW" },
+        { "name": "Jinvani Channel", "url": "https://cdn.pishow.tv/ott/live/989/master.m3u8", "dir": "North" },
+        { "name": "Paras Gold", "url": "https://fta.ektv.in/live/167/master.m3u8", "dir": "West" },
+        { "name": "Aadinath TV", "url": "https://cdn.pishow.tv/ott/live/252/master.m3u8", "dir": "North" },
+        { "name": "PTC Simran", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/3bc92ffb55814535801f929a1ac96c57/index.m3u8", "dir": "North" },
+        { "name": "Darshan 24", "url": "https://mumt05.tangotv.in/87NeALx2DARSHAN24/index.m3u8", "dir": "North" },
+        { "name": "Prarthana Bhawan TV", "url": "https://fta.ektv.in/live/623/master.m3u8", "dir": "North" },
+        { "name": "Adhyatm TV", "url": "https://mumbai-edge.smartplaytv.in/AdhyatmTV/index.m3u8", "dir": "West" },
+        { "name": "Santvani Channel", "url": "https://d1hyhsds9hb4o2.cloudfront.net/master.m3u8", "dir": "West" }
+      ]
+    }
+  ]
+}

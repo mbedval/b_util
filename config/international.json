@@ -5,7 +5,20 @@
       "name": "Internation Moviz",
       "channels": [
         { "name": "36 TV Huacho", "url": "https://live-evg10.tv360.bitel.com.pe/bitel/36tvSRT/playlist.m3u8", "dir": "West" },
-        { "name": "DHE (1080p)", "url": "http://15.204.246.24:8080/DHEHD/index.m3u8", "dir": "East" }
+        { "name": "DHE (1080p)", "url": "http://15.204.246.24:8080/DHEHD/index.m3u8", "dir": "East" },
+        { "name": "Allocine", "url": "https://d1yl6bf4hrzbr0.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-5km3zs4zs9sp0/allo.m3u8", "dir": "West" },
+        { "name": "Sony Movies Brazil", "url": "http://170.83.16.50/SONY_MOVIES/index.m3u8", "dir": "SW" },
+        { "name": "bTV Cinema", "url": "http://213.91.179.28:8000/play/a04i", "dir": "NE", "transcode": true },
+        { "name": "bTV Lady", "url": "http://213.91.179.28:8000/play/a05i", "dir": "NE", "transcode": true },
+        { "name": "STAR Channel Bulgaria", "url": "http://213.91.179.28:8000/play/a0c9", "dir": "NE", "transcode": true },
+        { "name": "Movie Star Bulgaria", "url": "http://85.14.32.26:8800/udp/239.100.10.160:5000", "dir": "NE", "transcode": true },
+        { "name": "Star Channel Chile", "url": "http://138.121.15.230:9002/STAR-CHANNEL/index.m3u8", "dir": "SW", "transcode": true },
+        { "name": "Cinemax CZ", "url": "http://88.212.15.50/live/test_cinemax_hd_hevc/playlist.m3u8", "dir": "NW" },
+        { "name": "Cinemax 2 CZ", "url": "http://88.212.15.50/live/test_cinemax2_hd_hevc/playlist.m3u8", "dir": "NW" },
+        { "name": "HBO CZ", "url": "http://88.212.15.50/live/test_hbo_hd_hevc/playlist.m3u8", "dir": "NW" },
+        { "name": "HBO 2 CZ", "url": "http://88.212.15.50/live/test_hbo2_hd_hevc/playlist.m3u8", "dir": "NW" },
+        { "name": "HBO 3 CZ", "url": "http://88.212.15.50/live/test_hbo3_hd_hevc/playlist.m3u8", "dir": "NW" },
+        { "name": "Warner TV CZ", "url": "http://88.212.15.50/live/warner_tv/index.m3u8", "dir": "NW" }
       ]
     },
     {
@@ -30,7 +43,10 @@
       "name": "Music",
       "channels": [
         { "name": "9XM", "url": "https://9xjio.wiseplayout.com/9XM/master.m3u8", "dir": "SE" },
-        { "name": "B4U Music", "url": "https://cdnb4u.wiseplayout.com/B4U_Music/master.m3u8", "dir": "SW" }
+        { "name": "B4U Music", "url": "https://cdnb4u.wiseplayout.com/B4U_Music/master.m3u8", "dir": "SW" },
+        { "name": "Music Box Classic", "url": "http://88.212.15.50/live/mb_classic/index.m3u8", "dir": "West" },
+        { "name": "Music Box Dance", "url": "http://88.212.15.50/live/mb_dance/index.m3u8", "dir": "North" },
+        { "name": "Music Box Hits", "url": "http://88.212.15.50/live/mb_hits/index.m3u8", "dir": "East" }
       ]
     },
     {
@@ -76,10 +92,34 @@
       ]
     },
     {
+      "id": "kids",
+      "name": "Kids",
+      "channels": [
+        { "name": "Nick Jr.", "url": "https://jmp2.uk/plu-62bdb75c3afd1200079146a6.m3u8", "dir": "West" },
+        { "name": "Avatar", "url": "https://jmp2.uk/plu-656df599c0fc8800089c75ab.m3u8", "dir": "North" }
+      ]
+    },
+    {
+      "id": "documentary",
+      "name": "Documentary",
+      "channels": [
+        { "name": "Curiosity NOW", "url": "https://amg00170-amg00170c4-samsung-gb-4232.playouts.now.amagi.tv/playlist.m3u8", "dir": "East" }
+      ]
+    },
+    {
+      "id": "spiritual",
+      "name": "Spiritual",
+      "channels": [
+        { "name": "Enlace", "url": "http://177.234.247.66:9975/Enlace/index.m3u8", "dir": "West", "transcode": true }
+      ]
+    },
+    {
       "id": "unrated",
       "name": "Unrated",
       "channels": [
-        { "name": "Stingray Pop Adult", "url": "https://lotus.stingray.com/manifest/ose-104ads-montreal/samsungtvplus/master.m3u8", "dir": "South" }
+        { "name": "Stingray Pop Adult", "url": "https://lotus.stingray.com/manifest/ose-104ads-montreal/samsungtvplus/master.m3u8", "dir": "South" },
+        { "name": "Disney Channel", "url": "http://4.30.180.36:8420/disneychannel/index.m3u8?token=test", "dir": "West" },
+        { "name": "Music Box Sexy", "url": "http://88.212.15.50/live/mb_sexy/index.m3u8", "dir": "South" }
       ]
     }
   ]

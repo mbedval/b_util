@@ -135,24 +135,30 @@ app.get('/api/files/scan', (req, res) => {
   }
 });
 
-// Local HLS proxy fallback for streams whose origin/redirect lacks CORS headers
-app.get('/api/hls-proxy', async (req, res) => {
-  const targetUrl = req.query.url;
+function parseExternalProxyUrl(targetUrl) {
   if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
-    return res.status(400).json({ error: 'Invalid or missing url query parameter' });
+    return { status: 400, error: 'Invalid or missing url query parameter' };
   }
-
   let parsed;
   try {
     parsed = new URL(targetUrl);
   } catch (e) {
-    return res.status(400).json({ error: 'Malformed URL' });
+    return { status: 400, error: 'Malformed URL' };
   }
-
   const host = parsed.hostname.toLowerCase();
   if (host === 'localhost' || host === '::1' || /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) {
-    return res.status(403).json({ error: 'Private or loopback hosts are not allowed' });
+    return { status: 403, error: 'Private or loopback hosts are not allowed' };
   }
+  return { parsed, host };
+}
+
+// Local HLS proxy fallback for streams whose origin/redirect lacks CORS headers
+app.get('/api/hls-proxy', async (req, res) => {
+  const validated = parseExternalProxyUrl(req.query.url);
+  if (validated.error) {
+    return res.status(validated.status).json({ error: validated.error });
+  }
+  const { parsed, host } = validated;
 
   try {
     const headers = {
@@ -215,28 +221,184 @@ app.get('/api/hls-proxy', async (req, res) => {
   }
 });
 
+// Live HLS transcode fallback (converts HEVC or malformed H.264 streams to browser-compatible H.264 + AAC fragmented MP4)
+app.get('/api/hls-transcode', (req, res) => {
+  const validated = parseExternalProxyUrl(req.query.url);
+  if (validated.error) {
+    return res.status(validated.status).json({ error: validated.error });
+  }
+  const { parsed } = validated;
+
+  res.setHeader('Content-Type', 'video/mp4');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Cache-Control', 'no-cache');
+
+  const ffmpegArgs = [
+    '-hide_banner',
+    '-loglevel', 'error',
+    '-probesize', '800000',
+    '-analyzeduration', '6000000',
+    '-user_agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+    '-reconnect', '1',
+    '-reconnect_streamed', '1',
+    '-reconnect_delay_max', '5',
+    '-i', parsed.href,
+    '-map', '0:v:0?',
+    '-map', '0:a:0?',
+    '-c:v', 'libx264',
+    '-preset', 'ultrafast',
+    '-tune', 'zerolatency',
+    '-pix_fmt', 'yuv420p',
+    '-g', '48',
+    '-c:a', 'aac',
+    '-b:a', '128k',
+    '-ac', '2',
+    '-ar', '48000',
+    '-f', 'mp4',
+    '-movflags', 'frag_keyframe+empty_moov+default_base_moof',
+    'pipe:1'
+  ];
+
+  const ffmpeg = spawn('ffmpeg', ffmpegArgs);
+  ffmpeg.stdout.pipe(res);
+
+  let stderrTail = '';
+  ffmpeg.stderr.on('data', d => {
+    stderrTail = (stderrTail + d.toString()).slice(-1000);
+  });
+
+  const killProc = () => {
+    try { ffmpeg.kill('SIGKILL'); } catch (e) {}
+  };
+  req.on('close', killProc);
+  res.on('close', killProc);
+
+  ffmpeg.on('error', procErr => {
+    console.error('[HLS Transcode] ffmpeg error:', procErr.message);
+    if (!res.headersSent) res.status(500).json({ error: procErr.message });
+    else res.end();
+  });
+
+  ffmpeg.on('close', code => {
+    if (code && code !== 0 && !res.writableEnded) {
+      console.error('[HLS Transcode] ffmpeg exited with code', code, stderrTail);
+      if (!res.headersSent) res.status(502).json({ error: 'Transcode failed' });
+      else res.end();
+    }
+  });
+});
+
 // YouTube stream extraction cache
 const ytStreamCache = new Map();
+
+function isHlsStreamUrl(url) {
+  return Boolean(url && (url.includes('.m3u8') || url.includes('manifest')));
+}
+
+function buildSynthesizedMasterPlaylist(videoUrl, audioUrl) {
+  const vProxy = `/api/hls-proxy?url=${encodeURIComponent(videoUrl)}`;
+  const aProxy = `/api/hls-proxy?url=${encodeURIComponent(audioUrl)}`;
+  return [
+    '#EXTM3U',
+    '#EXT-X-VERSION:3',
+    '#EXT-X-INDEPENDENT-SEGMENTS',
+    `#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="Default",DEFAULT=YES,AUTOSELECT=YES,URI="${aProxy}"`,
+    '#EXT-X-STREAM-INF:BANDWIDTH=5000000,AUDIO="audio"',
+    vProxy
+  ].join('\n') + '\n';
+}
 
 function resolveYouTubeUrl(targetUrl, callback) {
   const cached = ytStreamCache.get(targetUrl);
   if (cached && (Date.now() - cached.timestamp < 10 * 60 * 1000)) {
-    return callback(null, cached.urls);
+    return callback(null, cached.resolved);
   }
 
-  const args = ['-m', 'yt_dlp', '--js-runtimes', `node:${process.execPath}`, '-g', targetUrl];
-  execFile('python3', args, { timeout: 30000 }, (err, stdout, stderr) => {
+  const pyArgs = ['-m', 'yt_dlp', '--no-playlist', '--no-warnings', '--js-runtimes', `node:${process.execPath}`, '-j', targetUrl];
+  execFile('python3', pyArgs, { timeout: 30000, maxBuffer: 32 * 1024 * 1024 }, (err, stdout) => {
     if (err) {
       return callback(err);
     }
-    const urls = stdout.trim().split('\n').filter(Boolean);
+
+    let info;
+    try {
+      const firstLine = stdout.trim().split('\n').find(Boolean);
+      info = JSON.parse(firstLine || '{}');
+    } catch (parseErr) {
+      return callback(new Error('Failed to parse yt-dlp metadata: ' + parseErr.message));
+    }
+
+    const requestedFormats = Array.isArray(info.requested_formats) && info.requested_formats.length
+      ? info.requested_formats
+      : (info.url ? [info] : []);
+
+    const urls = requestedFormats.map(f => f && f.url).filter(Boolean);
     if (!urls.length) {
       return callback(new Error('No stream URLs returned by yt-dlp'));
     }
-    ytStreamCache.set(targetUrl, { urls, timestamp: Date.now() });
-    callback(null, urls);
+
+    const videoFmt = requestedFormats.find(f => f && f.vcodec && f.vcodec !== 'none') || requestedFormats[0];
+    const audioFmt = requestedFormats.find(f => f && f.acodec && f.acodec !== 'none' && f !== videoFmt)
+      || (requestedFormats.length > 1 ? requestedFormats[1] : null);
+
+    const vUrl = (videoFmt && videoFmt.url) || urls[0];
+    const aUrl = (audioFmt && audioFmt.url) || (urls.length > 1 ? urls[1] : null);
+
+    // Prefer YouTube's master HLS variant manifest (contains both video levels and audio tracks)
+    let hlsMasterUrl = null;
+    const fmtManifest = requestedFormats.map(f => f && f.manifest_url).find(u => isHlsStreamUrl(u));
+    if (fmtManifest) {
+      hlsMasterUrl = fmtManifest;
+    } else if (isHlsStreamUrl(info.manifest_url) && (urls.length <= 1 || info.manifest_url.includes('hls_variant'))) {
+      hlsMasterUrl = info.manifest_url;
+    } else if (urls.length === 1 && isHlsStreamUrl(vUrl)) {
+      hlsMasterUrl = vUrl;
+    }
+
+    const resolved = {
+      urls,
+      vUrl,
+      aUrl,
+      hlsMasterUrl,
+      isLive: Boolean(info.is_live)
+    };
+
+    ytStreamCache.set(targetUrl, { resolved, timestamp: Date.now() });
+    callback(null, resolved);
   });
 }
+
+// Synthesized master HLS playlist when yt-dlp returns separate video and audio HLS playlists without a variant manifest
+app.get('/api/youtube/hls-master.m3u8', (req, res) => {
+  const targetUrl = req.query.url;
+  if (!targetUrl) {
+    return res.status(400).json({ error: 'Missing url parameter' });
+  }
+
+  resolveYouTubeUrl(targetUrl, (err, resolved) => {
+    if (err) {
+      console.error('[YouTube HLS Master] Error:', err.message);
+      return res.status(502).json({ error: err.message });
+    }
+
+    if (resolved.hlsMasterUrl) {
+      return res.redirect(`/api/hls-proxy?url=${encodeURIComponent(resolved.hlsMasterUrl)}`);
+    }
+
+    if (resolved.vUrl && resolved.aUrl && isHlsStreamUrl(resolved.vUrl) && isHlsStreamUrl(resolved.aUrl)) {
+      res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Cache-Control', 'no-cache');
+      return res.send(buildSynthesizedMasterPlaylist(resolved.vUrl, resolved.aUrl));
+    }
+
+    if (resolved.vUrl && isHlsStreamUrl(resolved.vUrl)) {
+      return res.redirect(`/api/hls-proxy?url=${encodeURIComponent(resolved.vUrl)}`);
+    }
+
+    return res.status(400).json({ error: 'Target stream is not an HLS stream' });
+  });
+});
 
 // Resolution endpoint that returns JSON info with optimal playback method
 app.get('/api/youtube/resolve', (req, res) => {
@@ -245,18 +407,28 @@ app.get('/api/youtube/resolve', (req, res) => {
     return res.status(400).json({ error: 'Missing url parameter' });
   }
 
-  resolveYouTubeUrl(targetUrl, (err, urls) => {
+  resolveYouTubeUrl(targetUrl, (err, resolved) => {
     if (err) {
       console.error('[YouTube Resolve] Error:', err.message);
       return res.status(502).json({ error: err.message });
     }
 
-    const vUrl = urls[0];
-    if (vUrl.includes('.m3u8') || vUrl.includes('manifest')) {
+    if (resolved.hlsMasterUrl) {
       return res.json({
         format: 'hls',
-        streamUrl: `/api/hls-proxy?url=${encodeURIComponent(vUrl)}`,
-        directUrl: vUrl
+        streamUrl: `/api/hls-proxy?url=${encodeURIComponent(resolved.hlsMasterUrl)}`,
+        directUrl: resolved.hlsMasterUrl
+      });
+    }
+
+    if (isHlsStreamUrl(resolved.vUrl)) {
+      const streamUrl = (resolved.aUrl && isHlsStreamUrl(resolved.aUrl))
+        ? `/api/youtube/hls-master.m3u8?url=${encodeURIComponent(targetUrl)}`
+        : `/api/hls-proxy?url=${encodeURIComponent(resolved.vUrl)}`;
+      return res.json({
+        format: 'hls',
+        streamUrl,
+        directUrl: resolved.vUrl
       });
     }
 
@@ -276,17 +448,24 @@ app.get('/api/youtube/stream', (req, res) => {
 
   console.log(`[YouTube Stream] Resolving stream for: ${targetUrl}`);
 
-  resolveYouTubeUrl(targetUrl, (err, urls) => {
+  resolveYouTubeUrl(targetUrl, (err, resolved) => {
     if (err) {
       console.error('[YouTube Stream] yt-dlp error:', err.message);
       return res.status(502).json({ error: 'Failed to extract video streams: ' + err.message });
     }
 
-    const vUrl = urls[0];
-    const aUrl = urls[1] || urls[0];
+    if (resolved.hlsMasterUrl) {
+      return res.redirect(`/api/hls-proxy?url=${encodeURIComponent(resolved.hlsMasterUrl)}`);
+    }
 
-    // If single or master URL is an m3u8 playlist, redirect to local HLS proxy
-    if (vUrl.includes('.m3u8') || vUrl.includes('manifest')) {
+    const vUrl = resolved.vUrl;
+    const aUrl = resolved.aUrl;
+
+    // If single or master URL is an m3u8 playlist, redirect to master HLS proxy (preserving audio!)
+    if (isHlsStreamUrl(vUrl)) {
+      if (aUrl && isHlsStreamUrl(aUrl)) {
+        return res.redirect(`/api/youtube/hls-master.m3u8?url=${encodeURIComponent(targetUrl)}`);
+      }
       return res.redirect(`/api/hls-proxy?url=${encodeURIComponent(vUrl)}`);
     }
 
@@ -296,19 +475,22 @@ app.get('/api/youtube/stream', (req, res) => {
     res.setHeader('Cache-Control', 'no-cache');
 
     const ffmpegArgs = [
-      '-re',
       '-ss', '0',
-      '-i', vUrl,
-      '-i', aUrl,
-      '-map', '0:v:0',
-      '-map', '1:a:0?',
+      '-i', vUrl
+    ];
+    if (aUrl && aUrl !== vUrl) {
+      ffmpegArgs.push('-ss', '0', '-i', aUrl, '-map', '0:v:0', '-map', '1:a:0?');
+    } else {
+      ffmpegArgs.push('-map', '0:v:0', '-map', '0:a:0?');
+    }
+    ffmpegArgs.push(
       '-c:v', 'copy',
       '-c:a', 'aac',
-      '-b:a', '128k',
+      '-b:a', '192k',
       '-f', 'mp4',
       '-movflags', 'frag_keyframe+empty_moov+default_base_moof',
       'pipe:1'
-    ];
+    );
 
     const ffmpeg = spawn('ffmpeg', ffmpegArgs);
 

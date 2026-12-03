@@ -197,8 +197,10 @@
 
         .controls {
             display: flex;
-            gap: 10px;
+            flex-wrap: wrap;
+            gap: 8px;
             align-items: center;
+            justify-content: flex-end;
         }
 
         .btn {
@@ -364,6 +366,44 @@
             background-color: #000;
             flex-grow: 1;
         }
+
+        /* Eco Display Mode during recording: reduces GPU/compositor load without throttling captureStream */
+        .rec-eco-banner {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+            padding: 14px 20px;
+            font-family: monospace;
+            pointer-events: none;
+        }
+        .rec-eco-banner .eco-title { font-size: 0.95rem; font-weight: 800; letter-spacing: 1px; color: #f87171; }
+        .rec-eco-banner .eco-sub { font-size: 0.72rem; color: #94a3b8; }
+        body.rec-eco-active .player-wrapper {
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            box-shadow: none !important;
+            transition: none !important;
+        }
+        body.rec-eco-active .viewer-container {
+            backdrop-filter: none !important;
+            box-shadow: none !important;
+        }
+        body.rec-eco-active .scanlines { display: none !important; }
+        body.rec-eco-active #tv-video {
+            width: 160px !important;
+            height: 90px !important;
+            flex-grow: 0 !important;
+            opacity: 0.45;
+            border: 1px solid rgba(248, 113, 113, 0.45);
+            border-radius: 6px;
+            filter: none !important;
+        }
+        body.rec-eco-active .rec-eco-banner { display: flex; }
+        .btn.eco-active { border-color: #4ade80 !important; color: #4ade80 !important; }
 
         /* Prevent iframe clicks from absorbing triggers while in grid mode */
         .iframe-shield {
@@ -805,6 +845,9 @@
             <button id="rec-format-btn" class="btn" title="Recording Format: Switch MP4 / WEBM (Current: MP4)" style="background: linear-gradient(135deg, rgba(51, 65, 85, 0.35), rgba(30, 41, 59, 0.35)); border-color: #38bdf8; color: #38bdf8; min-width: 48px; justify-content: center;">
                 <span id="rec-format-label">MP4</span>
             </button>
+            <button id="rec-eco-btn" class="btn" title="Eco Display while recording (reduces screen GPU load for best recording quality)">
+                <span id="rec-eco-label">ECO</span>
+            </button>
             <button id="toggle-scanlines" class="btn btn-active">CRT SCANLINES</button>
             <button id="open-config" class="btn">
                 <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16" style="vertical-align: middle;">
@@ -826,6 +869,10 @@
                 <div class="noise-text">LOADING TUBE FEED...</div>
             </div>
             <video disablePictureInPicture disableRemotePlayback class="player-frame player-video" id="tv-video" playsinline autoplay crossorigin="anonymous"></video>
+            <div class="rec-eco-banner" id="rec-eco-banner">
+                <div class="eco-title">&#9679; RECORDING MAX HD QUALITY</div>
+                <div class="eco-sub">ECO DISPLAY ACTIVE &bull; FULL STREAM CAPTURED</div>
+            </div>
             <iframe class="player-frame" id="video-0" allow="autoplay; encrypted-media" allowfullscreen style="display:none;"></iframe>
             <div class="player-overlay">
                 <div class="player-header">
@@ -968,6 +1015,39 @@
         let activeHls = null;
         let isPaused = false;
         let isMuted = false;
+        let autoMutedByPolicy = false;
+
+        function attemptVideoPlay(tvVideo) {
+            if (!tvVideo) return;
+            if (tvVideo.volume === 0) tvVideo.volume = 1;
+            tvVideo.muted = isMuted;
+            const playPromise = tvVideo.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(err => {
+                    if (err && err.name === 'NotAllowedError' && !tvVideo.muted) {
+                        autoMutedByPolicy = true;
+                        tvVideo.muted = true;
+                        updateMuteUI(true);
+                        tvVideo.play().then(() => {
+                            showBadge('CLICK PLAYER OR PRESS M FOR AUDIO');
+                        }).catch(() => {});
+                    }
+                });
+            }
+        }
+
+        function unmuteIfAutoMuted() {
+            if (!autoMutedByPolicy) return false;
+            autoMutedByPolicy = false;
+            const tvVideo = document.getElementById('tv-video');
+            if (tvVideo) {
+                if (tvVideo.volume === 0) tvVideo.volume = 1;
+                tvVideo.muted = false;
+            }
+            updateMuteUI(false);
+            showBadge('AUDIO ON');
+            return true;
+        }
 
         function updatePlayPauseUI(paused) {
             isPaused = paused;
@@ -1035,10 +1115,17 @@
         }
 
         function toggleVolumeMute() {
+            autoMutedByPolicy = false;
             isMuted = !isMuted;
             const tvVideo = document.getElementById('tv-video');
             if (tvVideo) {
                 tvVideo.muted = isMuted;
+                if (!isMuted && tvVideo.volume === 0) {
+                    tvVideo.volume = 1;
+                }
+                if (!isMuted && tvVideo.paused && tvVideo.src) {
+                    tvVideo.play().catch(() => {});
+                }
             }
             const iframe = document.getElementById('video-0');
             if (iframe && iframe.contentWindow) {
@@ -1049,7 +1136,7 @@
             showBadge(isMuted ? 'MUTE ON' : 'MUTE OFF');
         }
 
-        function playHlsStream(streamUrl, noiseContainer, statusBadge) {
+        function playHlsStream(streamUrl, noiseContainer, statusBadge, triedProxy = false) {
             const tvVideo = document.getElementById('tv-video');
             const iframe = document.getElementById('video-0');
             if (iframe) { iframe.src = ''; iframe.style.display = 'none'; }
@@ -1060,11 +1147,25 @@
 
             if (typeof Hls !== 'undefined' && Hls.isSupported()) {
                 if (activeHls) activeHls.destroy();
-                activeHls = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 10 });
+                activeHls = new Hls({
+                    enableWorker: true,
+                    lowLatencyMode: false,
+                    capLevelToPlayerSize: false,
+                    abrEwmaDefaultEstimate: 10000000,
+                    maxBufferLength: 30,
+                    maxMaxBufferLength: 60
+                });
                 activeHls.loadSource(streamUrl);
                 activeHls.attachMedia(tvVideo);
-                activeHls.on(Hls.Events.MANIFEST_PARSED, () => {
-                    tvVideo.play().catch(() => {});
+                activeHls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
+                    if (data && data.levels && data.levels.length > 1) {
+                        const bestIdx = getBestHlsLevelIndex(data.levels);
+                        if (bestIdx >= 0) {
+                            activeHls.startLevel = bestIdx;
+                            activeHls.nextLevel = bestIdx;
+                        }
+                    }
+                    attemptVideoPlay(tvVideo);
                     if (noiseContainer) noiseContainer.style.opacity = '0';
                     if (statusBadge) {
                         statusBadge.textContent = "LIVE";
@@ -1073,13 +1174,18 @@
                     updatePlayPauseUI(false);
                 });
                 activeHls.on(Hls.Events.ERROR, (event, data) => {
-                    if (data.fatal) {
+                    if (data && data.fatal) {
                         console.warn('Fatal HLS error:', data);
+                        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !triedProxy && /^https?:\/\//i.test(streamUrl)) {
+                            playHlsStream(`/api/hls-proxy?url=${encodeURIComponent(streamUrl)}`, noiseContainer, statusBadge, true);
+                        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && activeHls) {
+                            activeHls.recoverMediaError();
+                        }
                     }
                 });
             } else {
                 tvVideo.src = streamUrl;
-                tvVideo.play().catch(() => {});
+                attemptVideoPlay(tvVideo);
                 tvVideo.onloadedmetadata = () => {
                     if (noiseContainer) noiseContainer.style.opacity = '0';
                     if (statusBadge) {
@@ -1102,7 +1208,7 @@
             tvVideo.muted = isMuted;
             tvVideo.src = streamUrl;
             tvVideo.load();
-            tvVideo.play().catch(() => {});
+            attemptVideoPlay(tvVideo);
 
             tvVideo.onplaying = () => {
                 if (noiseContainer) noiseContainer.style.opacity = '0';
@@ -1166,10 +1272,11 @@
                 const videoId = getYouTubeId(rawUrl);
 
                 if (!rawUrl && !videoId) {
+                    if (activeHls) { activeHls.destroy(); activeHls = null; }
                     statusBadge.textContent = "OFFLINE";
                     statusBadge.className = "status-badge error";
                     noiseContainer.style.opacity = '1';
-                    if (tvVideo) { tvVideo.src = ''; tvVideo.style.display = 'none'; }
+                    if (tvVideo) { tvVideo.pause(); tvVideo.removeAttribute('src'); tvVideo.style.display = 'none'; }
                     if (iframe) { iframe.src = ''; iframe.style.display = 'none'; }
                     continue;
                 }
@@ -1214,6 +1321,7 @@
 
         // Toggle focus on player
         function toggleFocus(element) {
+            unmuteIfAutoMuted();
             const container = document.getElementById('viewer-deck');
             const header = document.getElementById('main-header');
             const isFocused = element.classList.contains('focused');
@@ -1363,6 +1471,71 @@
             return false;
         }
 
+        function getBestHlsLevelIndex(levels = activeHls && activeHls.levels) {
+            if (!levels || !levels.length) return -1;
+            let bestIdx = 0;
+            for (let i = 1; i < levels.length; i++) {
+                const cur = levels[i];
+                const best = levels[bestIdx];
+                if ((cur.height || 0) > (best.height || 0) ||
+                    ((cur.height || 0) === (best.height || 0) && (cur.bitrate || 0) > (best.bitrate || 0))) {
+                    bestIdx = i;
+                }
+            }
+            return bestIdx;
+        }
+
+        async function ensureBestHlsQuality() {
+            const tvVideo = document.getElementById('tv-video');
+            if (!tvVideo) return;
+            if (tvVideo.volume === 0) tvVideo.volume = 0.8;
+            const bestIdx = getBestHlsLevelIndex();
+            if (bestIdx >= 0 && activeHls && activeHls.levels && activeHls.levels[bestIdx]) {
+                activeHls.nextLevel = bestIdx;
+                activeHls.currentLevel = bestIdx;
+                const targetHeight = activeHls.levels[bestIdx].height;
+                if (targetHeight && tvVideo.videoHeight < targetHeight) {
+                    showBadge(`SWITCHING TO ${targetHeight}P HD...`);
+                    await new Promise(resolve => {
+                        let done = false;
+                        const finish = () => {
+                            if (done) return;
+                            done = true;
+                            tvVideo.removeEventListener('resize', onResize);
+                            clearTimeout(timer);
+                            resolve();
+                        };
+                        const onResize = () => {
+                            if (tvVideo.videoHeight >= targetHeight) finish();
+                        };
+                        const timer = setTimeout(finish, 3500);
+                        tvVideo.addEventListener('resize', onResize);
+                        if (tvVideo.videoHeight >= targetHeight) finish();
+                    });
+                }
+            }
+        }
+
+        let ecoDisplayEnabled = localStorage.getItem('tv_record_eco') !== '0';
+
+        function syncEcoDisplayState(isRec = (videoRecorder && videoRecorder.isRecording())) {
+            const ecoBtn = document.getElementById('rec-eco-btn');
+            if (ecoBtn) {
+                ecoBtn.classList.toggle('eco-active', ecoDisplayEnabled);
+                ecoBtn.title = ecoDisplayEnabled
+                    ? 'Eco Display ON during recording (reduces screen GPU load for best recording quality)'
+                    : 'Eco Display OFF (full preview while recording)';
+            }
+            document.body.classList.toggle('rec-eco-active', Boolean(isRec && ecoDisplayEnabled));
+        }
+
+        function toggleEcoDisplay() {
+            ecoDisplayEnabled = !ecoDisplayEnabled;
+            localStorage.setItem('tv_record_eco', ecoDisplayEnabled ? '1' : '0');
+            syncEcoDisplayState();
+            showBadge(ecoDisplayEnabled ? 'ECO DISPLAY ON (BEST REC QUALITY)' : 'ECO DISPLAY OFF');
+        }
+
         // Setup Video Recorder bound directly to native <video id="tv-video"> (zero screen-sharing popups!)
         let videoRecorder = null;
         function initVideoRecorder() {
@@ -1373,6 +1546,7 @@
                     video: tvVideo,
                     segmentDurationMs: 59000, // 59s auto-segment rotation
                     defaultFormat: savedRecFormat,
+                    beforeStart: ensureBestHlsQuality,
                     getChannelName: () => 'youtube',
                     onStatus: msg => showBadge(msg),
                     onStateChange: isRec => {
@@ -1382,6 +1556,8 @@
                         if (btn) btn.classList.toggle('rec-active', isRec);
                         if (lbl) lbl.textContent = isRec ? 'STOP' : 'REC';
                         if (fmtBtn) fmtBtn.disabled = isRec;
+                        syncEcoDisplayState(isRec);
+                        if (!isRec && activeHls) activeHls.currentLevel = -1;
                     }
                 })
                 : null;
@@ -1389,6 +1565,7 @@
             if (videoRecorder) {
                 updateRecFormatUI(videoRecorder.getFormat());
             }
+            syncEcoDisplayState(false);
         }
 
         function updateRecFormatUI(fmt) {
@@ -1501,6 +1678,9 @@
             const recFormatBtn = document.getElementById('rec-format-btn');
             if (recFormatBtn) recFormatBtn.addEventListener('click', toggleRecordFormat);
 
+            const recEcoBtn = document.getElementById('rec-eco-btn');
+            if (recEcoBtn) recEcoBtn.addEventListener('click', toggleEcoDisplay);
+
             const fullscreenBtn = document.getElementById('fullscreen-btn');
             if (fullscreenBtn) fullscreenBtn.addEventListener('click', toggleFullScreen);
 
@@ -1578,6 +1758,7 @@
 
             // Keyboard Navigation & Shortcuts ('Space'/'k' for Play/Pause, 'm' for Mute/Unmute, 'p' for Screenshot, 'r' for Record, 'f' for Fullscreen)
             document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
                 // Ignore keyboard shortcuts when typing in input fields
                 if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
                     if (e.key === 'Escape') {
