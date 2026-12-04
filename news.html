@@ -231,6 +231,8 @@
         }
         body.rec-eco-active .static-noise-overlay { display: none !important; }
         .panel-btn.eco-active { border-color: #4ade80 !important; color: #4ade80 !important; }
+        .panel-btn.mobile-active { background: linear-gradient(135deg, #0284c7, #0369a1) !important; border-color: #38bdf8 !important; color: #ffffff !important; box-shadow: 0 0 10px rgba(56, 189, 248, 0.45); }
+        .panel-btn.focus-active { background: linear-gradient(135deg, #059669, #065f46) !important; border-color: #4ade80 !important; color: #ffffff !important; box-shadow: 0 0 10px rgba(74, 222, 128, 0.4); }
 
         /* RIGHT CONTROL PANEL */
         .tv-controls {
@@ -684,6 +686,21 @@
                             </button>
                             <button class="panel-btn" id="filter-btn" title="Cycle Screen Filter (Normal/B&W/Sepia)" style="width: auto; height: 26px; padding: 0 8px; font-size: 0.52rem; text-transform: uppercase; font-weight: 800; border-radius: 6px; letter-spacing: 0.5px;">Filter</button>
                             <button class="panel-btn" id="subtitle-btn" title="Subtitles Unavailable" disabled style="width: auto; height: 26px; padding: 0 8px; font-size: 0.52rem; text-transform: uppercase; font-weight: 800; border-radius: 6px; letter-spacing: 0.5px;">CC</button>
+                        </div>
+
+                        <!-- Row 3: Mobile Mode, Camera Focus Frame, Signature Config -->
+                        <div style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px; width:100%;">
+                            <button class="panel-btn" id="rec-mobile-btn" title="Mobile Mode (9:16 1080x1920 HQ)" style="display:flex; align-items:center; justify-content:center; gap:3px; height: 24px; width: auto; padding: 0 7px; font-size: 0.5rem; text-transform: uppercase; font-weight: 800; border-radius: 6px; cursor: pointer;">
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                                <span>MOBILE</span>
+                            </button>
+                            <button class="panel-btn" id="rec-focus-btn" title="Camera Focus Labeled Frame" style="display:flex; align-items:center; justify-content:center; gap:3px; height: 24px; width: auto; padding: 0 7px; font-size: 0.5rem; text-transform: uppercase; font-weight: 800; border-radius: 6px; cursor: pointer;">
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                <span>FOCUS</span>
+                            </button>
+                            <button class="panel-btn" id="rec-sig-btn" title="Configure Signature Text (Default: mux)" style="display:flex; align-items:center; justify-content:center; gap:3px; height: 24px; width: auto; padding: 0 7px; font-size: 0.5rem; text-transform: uppercase; font-weight: 800; border-radius: 6px; color: #38bdf8; border-color: rgba(56,189,248,0.45); cursor: pointer;">
+                                <span id="rec-sig-label">@mux</span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -1270,25 +1287,29 @@
         const bestIdx = getBestHlsLevelIndex();
         if (bestIdx >= 0 && hls && hls.levels && hls.levels[bestIdx]) {
             hls.nextLevel = bestIdx;
-            hls.currentLevel = bestIdx;
             const targetHeight = hls.levels[bestIdx].height;
             if (targetHeight && tvVideo.videoHeight < targetHeight) {
+                if (hls.currentLevel !== bestIdx) {
+                    hls.currentLevel = bestIdx;
+                }
                 showBadge(`SWITCHING TO ${targetHeight}P HD...`);
                 await new Promise(resolve => {
                     let done = false;
                     const finish = () => {
                         if (done) return;
                         done = true;
-                        tvVideo.removeEventListener('resize', onResize);
+                        tvVideo.removeEventListener('resize', checkReady);
+                        tvVideo.removeEventListener('canplay', checkReady);
                         clearTimeout(timer);
                         resolve();
                     };
-                    const onResize = () => {
-                        if (tvVideo.videoHeight >= targetHeight) finish();
+                    const checkReady = () => {
+                        if (tvVideo.videoHeight >= targetHeight && tvVideo.readyState >= 3) finish();
                     };
                     const timer = setTimeout(finish, 3500);
-                    tvVideo.addEventListener('resize', onResize);
-                    if (tvVideo.videoHeight >= targetHeight) finish();
+                    tvVideo.addEventListener('resize', checkReady);
+                    tvVideo.addEventListener('canplay', checkReady);
+                    checkReady();
                 });
             }
         }
@@ -1299,63 +1320,21 @@
             showBadge('NO VIDEO TO CAPTURE');
             return;
         }
-
-        await ensureBestHlsQuality();
-
-        try {
-            const canvas = document.createElement('canvas');
-            canvas.width = tvVideo.videoWidth;
-            canvas.height = tvVideo.videoHeight;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#000';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-
-            const videoFilter = window.getComputedStyle(tvVideo).filter;
-            if (videoFilter && videoFilter !== 'none') {
-                ctx.filter = videoFilter;
-            }
-            ctx.drawImage(tvVideo, 0, 0, canvas.width, canvas.height);
-
-            const channels = getActiveChannels();
-            const ch = channels[curCh];
-            const slug = (ch && ch.name ? ch.name : 'tv_stream').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-            const now = new Date();
-            const pad = n => String(n).padStart(2, '0');
-            const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-            const filename = `${slug}_${canvas.width}x${canvas.height}_${stamp}.jpg`;
-
-            const triggerDownload = href => {
-                const a = document.createElement('a');
-                a.href = href;
-                a.download = filename;
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                showBadge(`SAVED ${canvas.width}x${canvas.height}: ${filename}`);
-            };
-
-            if (canvas.toBlob) {
-                canvas.toBlob(blob => {
-                    if (!blob) {
-                        showBadge('CAPTURE FAILED');
-                        return;
+        if (window.TVVideoRecorder && window.TVVideoRecorder.captureVideoSnapshot) {
+            await window.TVVideoRecorder.captureVideoSnapshot({
+                video: tvVideo,
+                beforeStart: ensureBestHlsQuality,
+                getChannelName: () => {
+                    const channels = getActiveChannels();
+                    return channels[curCh] ? channels[curCh].name : 'tv_stream';
+                },
+                onStatus: msg => showBadge(msg),
+                afterDone: () => {
+                    if (hls && !(videoRecorder && videoRecorder.isRecording())) {
+                        hls.currentLevel = -1;
                     }
-                    const blobUrl = URL.createObjectURL(blob);
-                    triggerDownload(blobUrl);
-                    setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
-                }, 'image/jpeg', 0.92);
-            } else {
-                triggerDownload(canvas.toDataURL('image/jpeg', 0.92));
-            }
-        } catch (err) {
-            console.error('Screenshot capture failed:', err);
-            showBadge('CAPTURE BLOCKED (CORS)');
-        } finally {
-            if (switchedToBest && hls) {
-                hls.currentLevel = -1;
-            }
+                }
+            });
         }
     }
 
@@ -1478,8 +1457,20 @@
                 if (lbl) lbl.textContent = isRec ? 'STOP' : 'REC';
                 if (fmtBtn) fmtBtn.disabled = isRec;
                 syncEcoDisplayState(isRec);
+                if (typeof captureControls !== 'undefined' && captureControls) captureControls.syncUI();
                 if (!isRec && hls) hls.currentLevel = -1;
             }
+        })
+        : null;
+
+    const captureControls = window.TVVideoRecorder && window.TVVideoRecorder.bindCaptureToolbarControls
+        ? window.TVVideoRecorder.bindCaptureToolbarControls({
+            mobileBtn: document.getElementById('rec-mobile-btn'),
+            focusBtn: document.getElementById('rec-focus-btn'),
+            sigBtn: document.getElementById('rec-sig-btn'),
+            sigLabel: document.getElementById('rec-sig-label'),
+            onStatus: msg => showBadge(msg),
+            isRecording: () => Boolean(videoRecorder && videoRecorder.isRecording())
         })
         : null;
 

@@ -404,6 +404,8 @@
         }
         body.rec-eco-active .rec-eco-banner { display: flex; }
         .btn.eco-active { border-color: #4ade80 !important; color: #4ade80 !important; }
+        .btn.mobile-active { background: linear-gradient(135deg, rgba(2, 132, 199, 0.45), rgba(3, 105, 161, 0.45)) !important; border-color: #38bdf8 !important; color: #ffffff !important; box-shadow: 0 0 12px rgba(56, 189, 248, 0.45); }
+        .btn.focus-active { background: linear-gradient(135deg, rgba(5, 150, 105, 0.45), rgba(6, 95, 70, 0.45)) !important; border-color: #4ade80 !important; color: #ffffff !important; box-shadow: 0 0 12px rgba(74, 222, 128, 0.4); }
 
         /* Prevent iframe clicks from absorbing triggers while in grid mode */
         .iframe-shield {
@@ -847,6 +849,17 @@
             </button>
             <button id="rec-eco-btn" class="btn" title="Eco Display while recording (reduces screen GPU load for best recording quality)">
                 <span id="rec-eco-label">ECO</span>
+            </button>
+            <button id="rec-mobile-btn" class="btn" title="Mobile Mode (9:16 1080x1920 Portrait HQ)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                <span>MOBILE</span>
+            </button>
+            <button id="rec-focus-btn" class="btn" title="Camera Focus Labeled Frame">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                <span>FOCUS</span>
+            </button>
+            <button id="rec-sig-btn" class="btn" title="Configure Signature Text (Default: mux)" style="border-color: rgba(56, 189, 248, 0.45); color: #38bdf8;">
+                <span id="rec-sig-label">@mux</span>
             </button>
             <button id="toggle-scanlines" class="btn btn-active">CRT SCANLINES</button>
             <button id="open-config" class="btn">
@@ -1492,25 +1505,29 @@
             const bestIdx = getBestHlsLevelIndex();
             if (bestIdx >= 0 && activeHls && activeHls.levels && activeHls.levels[bestIdx]) {
                 activeHls.nextLevel = bestIdx;
-                activeHls.currentLevel = bestIdx;
                 const targetHeight = activeHls.levels[bestIdx].height;
                 if (targetHeight && tvVideo.videoHeight < targetHeight) {
+                    if (activeHls.currentLevel !== bestIdx) {
+                        activeHls.currentLevel = bestIdx;
+                    }
                     showBadge(`SWITCHING TO ${targetHeight}P HD...`);
                     await new Promise(resolve => {
                         let done = false;
                         const finish = () => {
                             if (done) return;
                             done = true;
-                            tvVideo.removeEventListener('resize', onResize);
+                            tvVideo.removeEventListener('resize', checkReady);
+                            tvVideo.removeEventListener('canplay', checkReady);
                             clearTimeout(timer);
                             resolve();
                         };
-                        const onResize = () => {
-                            if (tvVideo.videoHeight >= targetHeight) finish();
+                        const checkReady = () => {
+                            if (tvVideo.videoHeight >= targetHeight && tvVideo.readyState >= 3) finish();
                         };
                         const timer = setTimeout(finish, 3500);
-                        tvVideo.addEventListener('resize', onResize);
-                        if (tvVideo.videoHeight >= targetHeight) finish();
+                        tvVideo.addEventListener('resize', checkReady);
+                        tvVideo.addEventListener('canplay', checkReady);
+                        checkReady();
                     });
                 }
             }
@@ -1538,6 +1555,7 @@
 
         // Setup Video Recorder bound directly to native <video id="tv-video"> (zero screen-sharing popups!)
         let videoRecorder = null;
+        let captureControls = null;
         function initVideoRecorder() {
             const tvVideo = document.getElementById('tv-video');
             const savedRecFormat = localStorage.getItem('youtube_record_format') || localStorage.getItem('tv_record_format') || 'mp4';
@@ -1547,7 +1565,7 @@
                     segmentDurationMs: 59000, // 59s auto-segment rotation
                     defaultFormat: savedRecFormat,
                     beforeStart: ensureBestHlsQuality,
-                    getChannelName: () => 'youtube',
+                    getChannelName: () => (config.channels && config.channels[0] && config.channels[0].name) || 'youtube',
                     onStatus: msg => showBadge(msg),
                     onStateChange: isRec => {
                         const btn = document.getElementById('record-btn');
@@ -1557,6 +1575,7 @@
                         if (lbl) lbl.textContent = isRec ? 'STOP' : 'REC';
                         if (fmtBtn) fmtBtn.disabled = isRec;
                         syncEcoDisplayState(isRec);
+                        if (captureControls) captureControls.syncUI();
                         if (!isRec && activeHls) activeHls.currentLevel = -1;
                     }
                 })
@@ -1564,6 +1583,16 @@
 
             if (videoRecorder) {
                 updateRecFormatUI(videoRecorder.getFormat());
+            }
+            if (window.TVVideoRecorder && window.TVVideoRecorder.bindCaptureToolbarControls) {
+                captureControls = window.TVVideoRecorder.bindCaptureToolbarControls({
+                    mobileBtn: document.getElementById('rec-mobile-btn'),
+                    focusBtn: document.getElementById('rec-focus-btn'),
+                    sigBtn: document.getElementById('rec-sig-btn'),
+                    sigLabel: document.getElementById('rec-sig-label'),
+                    onStatus: msg => showBadge(msg),
+                    isRecording: () => Boolean(videoRecorder && videoRecorder.isRecording())
+                });
             }
             syncEcoDisplayState(false);
         }
@@ -1608,25 +1637,19 @@
             const videoId = getYouTubeId(config.channels && config.channels[0]?.url);
 
             if (videoEl && videoEl.style.display !== 'none' && videoEl.readyState >= 1 && videoEl.videoWidth > 0) {
-                try {
-                    const canvas = document.createElement('canvas');
-                    canvas.width = videoEl.videoWidth;
-                    canvas.height = videoEl.videoHeight;
-                    const ctx = canvas.getContext('2d');
-                    ctx.fillStyle = '#000';
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
-                    ctx.imageSmoothingEnabled = true;
-                    ctx.imageSmoothingQuality = 'high';
-
-                    const videoFilter = window.getComputedStyle(videoEl).filter;
-                    if (videoFilter && videoFilter !== 'none') {
-                        ctx.filter = videoFilter;
-                    }
-                    ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-                    saveCanvasAsJpg(canvas);
-                    return;
-                } catch (err) {
-                    console.warn('Direct canvas draw error:', err);
+                if (window.TVVideoRecorder && window.TVVideoRecorder.captureVideoSnapshot) {
+                    const ok = await window.TVVideoRecorder.captureVideoSnapshot({
+                        video: videoEl,
+                        beforeStart: ensureBestHlsQuality,
+                        getChannelName: () => (config.channels && config.channels[0] && config.channels[0].name) || 'youtube',
+                        onStatus: msg => showBadge(msg),
+                        afterDone: () => {
+                            if (activeHls && !(videoRecorder && videoRecorder.isRecording())) {
+                                activeHls.currentLevel = -1;
+                            }
+                        }
+                    });
+                    if (ok) return;
                 }
             }
 

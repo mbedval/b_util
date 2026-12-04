@@ -596,7 +596,7 @@ app.post('/api/record/remux', (req, res) => {
         return res.status(400).json({ error: 'No valid media streams found' });
       }
 
-      const ffmpegArgs = ['-y', '-i', inputPath];
+      const ffmpegArgs = ['-y', '-fflags', '+genpts', '-i', inputPath];
       if (probe.hasVideo) {
         ffmpegArgs.push('-map', '0:v:0');
         if (probe.videoCodec === 'h264') {
@@ -613,7 +613,7 @@ app.post('/api/record/remux', (req, res) => {
           ffmpegArgs.push('-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2');
         }
       }
-      ffmpegArgs.push('-movflags', '+faststart', '-f', 'mp4', outputPath);
+      ffmpegArgs.push('-avoid_negative_ts', 'make_zero', '-movflags', '+faststart', '-f', 'mp4', outputPath);
 
       ffmpegProc = spawn('ffmpeg', ffmpegArgs);
       let stderrTail = '';

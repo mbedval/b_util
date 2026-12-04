@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bindsol.util Settings</title>
     <script src="config.js"></script>
+    <script src="tv-recorder.js"></script>
     <style>
         * {
             margin: 0;
@@ -322,6 +323,65 @@
             </div>
         </div>
 
+        <!-- RECORDING & CAPTURE SETTINGS SECTION -->
+        <div class="settings-card">
+            <h2>
+                <span>🎬 Recording &amp; Capture Settings</span>
+                <span style="font-size: 0.8rem; font-weight: normal; color: #94a3b8;">Applies to News, International, Entertainment &amp; YouTube players</span>
+            </h2>
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+                <div class="app-toggle-row">
+                    <div class="app-info">
+                        <span class="app-name">
+                            📱 Mobile Mode (9:16 Portrait HQ)
+                            <span class="status-badge disabled" id="badge-rec-mobile">OFF</span>
+                        </span>
+                        <span class="app-key">Captures &amp; records 1080×1920 vertical video with blurred ambient fill for mobile device view</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="rec-setting-mobile">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="app-toggle-row">
+                    <div class="app-info">
+                        <span class="app-name">
+                            🎯 Camera Focus Labeled Frame
+                            <span class="status-badge disabled" id="badge-rec-focus">OFF</span>
+                        </span>
+                        <span class="app-key">Overlays a camera focus viewfinder frame, HUD labels, and signature text on recordings &amp; snapshots</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="rec-setting-focus">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="app-row" style="grid-template-columns: 240px 1fr 180px; padding-bottom: 12px;">
+                    <div class="app-info">
+                        <span class="app-name">✍️ Default @Signature</span>
+                        <span class="app-key">Displayed as @mux by default</span>
+                    </div>
+                    <div class="input-group" style="display:flex;align-items:center;gap:6px;">
+                        <span style="color:#38bdf8;font-family:monospace;font-weight:700;">@</span>
+                        <input type="text" class="path-input" id="rec-setting-signature" maxlength="48" placeholder="mux" value="mux">
+                    </div>
+                    <div style="display:flex;gap:8px;justify-content:flex-end;">
+                        <button class="btn-reset-item" type="button" id="apply-all-rec-sig-btn" style="color:#4ade80;border-color:rgba(74,222,128,0.35);">Apply All</button>
+                        <button class="btn-reset-item" type="button" id="reset-rec-sig-btn">Reset (@mux)</button>
+                    </div>
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <span class="app-name" style="font-size:0.88rem;color:#cbd5e1;">🌐 Individual Social Media Signatures (Instagram, Twitter, Tumblr, Facebook)</span>
+                    <div id="social-signatures-grid" class="app-toggles-grid">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- PATH CONFIGURATION SECTION -->
         <div class="settings-card">
             <h2>
@@ -479,9 +539,101 @@
             setTimeout(() => toast.classList.remove('show'), 2500);
         }
 
+        function renderCaptureSettings() {
+            const recApi = window.TVVideoRecorder || {};
+            const cfg = recApi.getCaptureSettings
+                ? recApi.getCaptureSettings()
+                : {
+                    mobileMode: localStorage.getItem('tv_record_mobile_mode') === '1',
+                    focusFrame: localStorage.getItem('tv_record_focus_frame') === '1',
+                    signatureText: localStorage.getItem('tv_record_signature') || 'mux',
+                    socialSignatures: {}
+                };
+
+            const mobileEl = document.getElementById('rec-setting-mobile');
+            const focusEl = document.getElementById('rec-setting-focus');
+            const sigEl = document.getElementById('rec-setting-signature');
+            if (mobileEl) mobileEl.checked = Boolean(cfg.mobileMode);
+            if (focusEl) focusEl.checked = Boolean(cfg.focusFrame);
+            if (sigEl) sigEl.value = cfg.signatureText || 'mux';
+
+            const socialGrid = document.getElementById('social-signatures-grid');
+            if (socialGrid) {
+                const platforms = recApi.SOCIAL_PLATFORMS || ['instagram', 'twitter', 'tumblr', 'facebook'];
+                const labels = recApi.SOCIAL_LABELS || { instagram: 'Instagram', twitter: 'Twitter', tumblr: 'Tumblr', facebook: 'Facebook' };
+                const icons = recApi.SOCIAL_SVG_ICONS || {};
+                socialGrid.innerHTML = '';
+
+                platforms.forEach(p => {
+                    const entry = (cfg.socialSignatures && cfg.socialSignatures[p]) || { enabled: true, handle: cfg.signatureText || 'mux' };
+                    const row = document.createElement('div');
+                    row.className = 'app-toggle-row';
+                    row.style.gap = '10px';
+                    row.innerHTML = `
+                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex-shrink:0;">
+                            <input type="checkbox" id="rec-social-en-${p}" ${entry.enabled !== false ? 'checked' : ''} style="width:16px;height:16px;accent-color:#38bdf8;cursor:pointer;">
+                            <span style="display:inline-flex;align-items:center;">${icons[p] || ''}</span>
+                            <span class="app-name" style="font-size:0.88rem;min-width:74px;">${labels[p] || p}</span>
+                        </label>
+                        <div style="display:flex;align-items:center;gap:4px;flex:1;min-width:0;">
+                            <span style="color:#64748b;font-family:monospace;">@</span>
+                            <input type="text" class="path-input" id="rec-social-handle-${p}" maxlength="48" placeholder="mux" value="${entry.handle || 'mux'}" style="padding:7px 10px;font-size:0.85rem;">
+                        </div>
+                    `;
+                    socialGrid.appendChild(row);
+                });
+            }
+
+            updateCaptureBadges();
+        }
+
+        function updateCaptureBadges() {
+            const mobileEl = document.getElementById('rec-setting-mobile');
+            const focusEl = document.getElementById('rec-setting-focus');
+            const mobileBadge = document.getElementById('badge-rec-mobile');
+            const focusBadge = document.getElementById('badge-rec-focus');
+            if (mobileBadge && mobileEl) {
+                const on = mobileEl.checked;
+                mobileBadge.textContent = on ? 'ON' : 'OFF';
+                mobileBadge.className = `status-badge ${on ? 'enabled' : 'disabled'}`;
+            }
+            if (focusBadge && focusEl) {
+                const on = focusEl.checked;
+                focusBadge.textContent = on ? 'ON' : 'OFF';
+                focusBadge.className = `status-badge ${on ? 'enabled' : 'disabled'}`;
+            }
+        }
+
+        document.getElementById('rec-setting-mobile').addEventListener('change', updateCaptureBadges);
+        document.getElementById('rec-setting-focus').addEventListener('change', updateCaptureBadges);
+        document.getElementById('apply-all-rec-sig-btn').addEventListener('click', () => {
+            const recApi = window.TVVideoRecorder || {};
+            const sigEl = document.getElementById('rec-setting-signature');
+            const val = recApi.normalizeSignatureText ? recApi.normalizeSignatureText(sigEl.value) : (sigEl.value.trim().replace(/^@+/, '') || 'mux');
+            sigEl.value = val;
+            (recApi.SOCIAL_PLATFORMS || ['instagram', 'twitter', 'tumblr', 'facebook']).forEach(p => {
+                const enEl = document.getElementById(`rec-social-en-${p}`);
+                const hEl = document.getElementById(`rec-social-handle-${p}`);
+                if (enEl) enEl.checked = true;
+                if (hEl) hEl.value = val;
+            });
+        });
+        document.getElementById('reset-rec-sig-btn').addEventListener('click', () => {
+            const recApi = window.TVVideoRecorder || {};
+            const defSig = recApi.DEFAULT_SIGNATURE || 'mux';
+            const sigEl = document.getElementById('rec-setting-signature');
+            if (sigEl) sigEl.value = defSig;
+            (recApi.SOCIAL_PLATFORMS || ['instagram', 'twitter', 'tumblr', 'facebook']).forEach(p => {
+                const enEl = document.getElementById(`rec-social-en-${p}`);
+                const hEl = document.getElementById(`rec-social-handle-${p}`);
+                if (enEl) enEl.checked = true;
+                if (hEl) hEl.value = defSig;
+            });
+        });
+
         document.getElementById('save-btn').addEventListener('click', () => {
             // Save paths
-            const inputs = document.querySelectorAll('.path-input');
+            const inputs = document.querySelectorAll('.path-input[data-app]');
             inputs.forEach(input => {
                 const appKey = input.getAttribute('data-app');
                 const val = input.value.trim().replace(/\/+$/, '');
@@ -497,11 +649,36 @@
                 localStorage.setItem(ENABLED_PREFIX + appKey, toggle.checked ? 'true' : 'false');
             });
 
+            // Save recording & capture settings
+            const mobileChecked = document.getElementById('rec-setting-mobile').checked;
+            const focusChecked = document.getElementById('rec-setting-focus').checked;
+            const sigRaw = document.getElementById('rec-setting-signature').value;
+            const recApi = window.TVVideoRecorder || {};
+            const socialPayload = {};
+            (recApi.SOCIAL_PLATFORMS || ['instagram', 'twitter', 'tumblr', 'facebook']).forEach(p => {
+                const enEl = document.getElementById(`rec-social-en-${p}`);
+                const hEl = document.getElementById(`rec-social-handle-${p}`);
+                socialPayload[p] = {
+                    enabled: enEl ? enEl.checked : true,
+                    handle: hEl ? hEl.value : sigRaw
+                };
+            });
+            if (recApi.setCaptureSettings) {
+                const saved = recApi.setCaptureSettings({
+                    mobileMode: mobileChecked,
+                    focusFrame: focusChecked,
+                    signatureText: sigRaw,
+                    socialSignatures: socialPayload
+                });
+                document.getElementById('rec-setting-signature').value = saved.signatureText;
+                renderCaptureSettings();
+            }
+
             showToast("✓ All settings saved successfully!");
         });
 
         document.getElementById('reset-all-btn').addEventListener('click', () => {
-            const inputs = document.querySelectorAll('.path-input');
+            const inputs = document.querySelectorAll('.path-input[data-app]');
             inputs.forEach(input => {
                 const appKey = input.getAttribute('data-app');
                 localStorage.removeItem(STORAGE_PREFIX + appKey);
@@ -511,8 +688,19 @@
                 localStorage.removeItem(ENABLED_PREFIX + appKey);
             }
 
+            if (window.TVVideoRecorder && window.TVVideoRecorder.setCaptureSettings) {
+                const defSig = window.TVVideoRecorder.DEFAULT_SIGNATURE || 'mux';
+                window.TVVideoRecorder.setCaptureSettings({
+                    mobileMode: false,
+                    focusFrame: false,
+                    signatureText: defSig,
+                    socialSignatures: null
+                });
+            }
+
             renderVisibilitySection();
             renderAppsList();
+            renderCaptureSettings();
             showToast("↺ All settings & paths reset to defaults!");
         });
 
@@ -520,6 +708,7 @@
             await fetchAppConfig();
             renderVisibilitySection();
             renderAppsList();
+            renderCaptureSettings();
         });
     </script>
 </body>
