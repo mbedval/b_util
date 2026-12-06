@@ -17,7 +17,7 @@
       "enabled": true
     },
     "mobileSimulator": {
-      "name": "📱 Mobile Simulator",
+      "name": "📱 Reels Viewer",
       "enabled": true
     },
     "youtube": {
@@ -28,12 +28,8 @@
       "name": "📺 Live News",
       "enabled": true
     },
-    "internationalTV": {
-      "name": "🌍 International TV",
-      "enabled": true
-    },
     "entertainmentTV": {
-      "name": "🎬 Hindi Entertainment",
+      "name": "🎬 Entertainment",
       "enabled": true
     },
     "iptv": {

@@ -8,17 +8,12 @@
         { "name": "Colors", "url": "https://raw.githubusercontent.com/amazeyourself/adaptive-streams/refs/heads/main/streams/sg/YuppTV/ColorsAPAC.m3u8", "dir": "West" },
         { "name": "Sony TV HD", "url": "http://38.96.178.205/SONYHD/index.m3u8", "dir": "West", "transcode": true },
         { "name": "Star Bharat", "url": "https://raw.githubusercontent.com/amazeyourself/adaptive-streams/refs/heads/main/streams/gb/YuppTV/UtsavBharat.m3u8", "dir": "North" },
-        { "name": "Dangal TV", "url": "https://live-dangal.akamaized.net/liveabr/playlist.m3u8", "dir": "North" },
-        { "name": "Dangal 2", "url": "https://live-dangal2.akamaized.net/liveabr/playlist.m3u8", "dir": "North" },
         { "name": "Shemaroo TV", "url": "https://airtelapp.shemaroo.com/shemarootv/smil:shemarootvadp.smil/playlist.m3u8", "dir": "West" },
         { "name": "Shemaroo Umang", "url": "https://airtelapp.shemaroo.com/shemarooumang/smil:shemarooumangadp.smil/playlist.m3u8", "dir": "West" },
         { "name": "Big Magic", "url": "http://103.175.73.12:8080/live/13/13_0.m3u8", "dir": "East" },
         { "name": "&TV", "url": "https://3f56f997.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/U2Ftc3VuZy1nYl9BbmRUVl9ITFM/playlist.m3u8", "dir": "West" },
-        { "name": "Manoranjan TV", "url": "https://cdn.pishow.tv/ott/live/1013/master.m3u8", "dir": "North" },
         { "name": "Epic TV", "url": "https://d1fodel5fjpe8b.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/pb-68r9vf9490xt2/master.m3u8?ads.ads_cdn=cf&ads.cdn=cf", "dir": "West" },
         { "name": "Epic Bharat", "url": "https://dt4psgz92awc5.cloudfront.net/v1/master/071c0467fcd02420cdf0d8a1ca3524b96c27a151/naazara_tv/master.m3u8", "dir": "North" },
-        { "name": "Q TV", "url": "https://fta.ektv.in/live/25/master.m3u8", "dir": "West", "transcode": true },
-        { "name": "MTV India", "url": "https://da86m1sqpm3o0.cloudfront.net/28072023/smil:mtvindia.smil/playlist.m3u8", "dir": "West" },
         { "name": "Zingabad", "url": "https://stream.ottlive.co.in/zingabad/index.m3u8", "dir": "North" }
       ]
     },
@@ -46,11 +41,33 @@
       ]
     },
     {
+      "id": "international_movies",
+      "name": "International Movies",
+      "channels": [
+        { "name": "36 TV Huacho", "url": "https://live-evg10.tv360.bitel.com.pe/bitel/36tvSRT/playlist.m3u8", "dir": "West" },
+        { "name": "DHE (1080p)", "url": "http://15.204.246.24:8080/DHEHD/index.m3u8", "dir": "East" },
+        { "name": "Allocine", "url": "https://d1yl6bf4hrzbr0.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-5km3zs4zs9sp0/allo.m3u8", "dir": "West" },
+        { "name": "Sony Movies Brazil", "url": "http://170.83.16.50/SONY_MOVIES/index.m3u8", "dir": "SW" },
+        { "name": "bTV Cinema", "url": "http://213.91.179.28:8000/play/a04i", "dir": "NE", "transcode": true },
+        { "name": "bTV Lady", "url": "http://213.91.179.28:8000/play/a05i", "dir": "NE", "transcode": true },
+        { "name": "STAR Channel Bulgaria", "url": "http://213.91.179.28:8000/play/a0c9", "dir": "NE", "transcode": true },
+        { "name": "Movie Star Bulgaria", "url": "http://85.14.32.26:8800/udp/239.100.10.160:5000", "dir": "NE", "transcode": true },
+        { "name": "Star Channel Chile", "url": "http://138.121.15.230:9002/STAR-CHANNEL/index.m3u8", "dir": "SW", "transcode": true },
+        { "name": "Cinemax CZ", "url": "http://88.212.15.50/live/test_cinemax_hd_hevc/playlist.m3u8", "dir": "NW" },
+        { "name": "Cinemax 2 CZ", "url": "http://88.212.15.50/live/test_cinemax2_hd_hevc/playlist.m3u8", "dir": "NW" },
+        { "name": "HBO CZ", "url": "http://88.212.15.50/live/test_hbo_hd_hevc/playlist.m3u8", "dir": "NW" },
+        { "name": "HBO 2 CZ", "url": "http://88.212.15.50/live/test_hbo2_hd_hevc/playlist.m3u8", "dir": "NW" },
+        { "name": "HBO 3 CZ", "url": "http://88.212.15.50/live/test_hbo3_hd_hevc/playlist.m3u8", "dir": "NW" },
+        { "name": "Warner TV CZ", "url": "http://88.212.15.50/live/warner_tv/index.m3u8", "dir": "NW" }
+      ]
+    },
+    {
       "id": "music",
       "name": "Music",
       "channels": [
         { "name": "9XM", "url": "https://wiselp.wiseplayout.com/9XM/master.m3u8", "dir": "West" },
         { "name": "9X Jalwa", "url": "https://wiselp.wiseplayout.com/9X_Jalwa/master.m3u8", "dir": "West" },
+        { "name": "B4U Music", "url": "https://cdnb4u.wiseplayout.com/B4U_Music/master.m3u8", "dir": "SW" },
         { "name": "Mastiii", "url": "https://mumbai-edge.smartplaytv.in/MastiMusic/index.m3u8", "dir": "West" },
         { "name": "Music India", "url": "https://fta.ektv.in/live/158/master.m3u8", "dir": "West" },
         { "name": "YRF Music", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01412-xiaomiasia-yrfmusic-xiaomi/playlist.m3u8", "dir": "West" },
@@ -60,7 +77,10 @@
         { "name": "E 24", "url": "https://fta.ektv.in/live/159/master.m3u8", "dir": "North" },
         { "name": "Songdew TV", "url": "https://yuppnimrestreammum.akamaized.net/181224/smil:songdewtv.smil/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b", "dir": "North" },
         { "name": "Insync", "url": "https://d1msejlow1t3l4.cloudfront.net/fta/insync/playlist.m3u8", "dir": "West" },
-        { "name": "Andy Haryana", "url": "https://mumt03.tangotv.in/Dsly5z3HANDYHARYANA/index.m3u8", "dir": "North" }
+        { "name": "Andy Haryana", "url": "https://mumt03.tangotv.in/Dsly5z3HANDYHARYANA/index.m3u8", "dir": "North" },
+        { "name": "Music Box Classic", "url": "http://88.212.15.50/live/mb_classic/index.m3u8", "dir": "West" },
+        { "name": "Music Box Dance", "url": "http://88.212.15.50/live/mb_dance/index.m3u8", "dir": "North" },
+        { "name": "Music Box Hits", "url": "http://88.212.15.50/live/mb_hits/index.m3u8", "dir": "East" }
       ]
     },
     {
@@ -85,12 +105,15 @@
         { "name": "The Jungle Book", "url": "https://cc-4bhi5osabejc9.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-4bhi5osabejc9/junglebook.m3u8", "dir": "North" },
         { "name": "Green Gold TV", "url": "https://cc-szrmqvu8zkg16.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-szrmqvu8zkg16/greengold/stream/grngld/playlist.m3u8", "dir": "South" },
         { "name": "Epic Kids", "url": "https://cc-t8lqe1o99pszu.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-t8lqe1o99pszu/playlist.m3u8", "dir": "West" },
-        { "name": "Unique TV", "url": "https://fta.ektv.in/live/688/master.m3u8", "dir": "North" }
+        { "name": "Unique TV", "url": "https://fta.ektv.in/live/688/master.m3u8", "dir": "North" },
+        { "name": "Nick Jr.", "url": "https://jmp2.uk/plu-62bdb75c3afd1200079146a6.m3u8", "dir": "West" },
+        { "name": "Avatar", "url": "https://jmp2.uk/plu-656df599c0fc8800089c75ab.m3u8", "dir": "North" },
+        { "name": "Disney Channel", "url": "http://4.30.180.36:8420/disneychannel/index.m3u8?token=test", "dir": "West" }
       ]
     },
     {
-      "id": "devotional",
-      "name": "Devotional",
+      "id": "spiritual",
+      "name": "Spiritual",
       "channels": [
         { "name": "Aastha HD", "url": "https://aasthaott.akamaized.net/110923/smil:aasthatv.smil/index.m3u8", "dir": "North" },
         { "name": "Aastha Bhajan", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/218f9e64bdce42369500e93cff50572f/index.m3u8", "dir": "North" },
@@ -122,6 +145,67 @@
         { "name": "Prarthana Bhawan TV", "url": "https://fta.ektv.in/live/623/master.m3u8", "dir": "North" },
         { "name": "Adhyatm TV", "url": "https://mumbai-edge.smartplaytv.in/AdhyatmTV/index.m3u8", "dir": "West" },
         { "name": "Santvani Channel", "url": "https://d1hyhsds9hb4o2.cloudfront.net/master.m3u8", "dir": "West" }
+      ]
+    },
+    {
+      "id": "lifestyle",
+      "name": "Lifestyle",
+      "channels": [
+        { "name": "Global Fashion", "url": "https://pubgfc.teleosmedia.com/linear/globalfashionchannel/globalfashionchannel/playlist.m3u8", "dir": "NE" },
+        { "name": "FashionTV Paris", "url": "https://edge-fast3.evrideo.tv/bfdbb576-83f7-11f0-9f89-0200170e3e04_1000028043_HLS/manifest.m3u8", "dir": "SE" },
+        { "name": "FashionBox", "url": "https://dash2.antik.sk/live/test_fashionbox_medium_atk/playlist.m3u8", "dir": "SW" },
+        { "name": "FashionTV Secrets", "url": "https://ssai.aniview.com/api/v1/hls/stream.m3u8?AVS_SSAIID=67c0c39764ad6f7dab07aa0b&AV_CLIENT_SECTION=ftv_secrets&content_livestream=1", "dir": "NW" },
+        { "name": "Kaloopy TV (1080p)", "url": "https://kaloopy-live.b-cdn.net/hls/live.m3u8", "dir": "North" },
+        { "name": "Music Box Sexy", "url": "http://88.212.15.50/live/mb_sexy/index.m3u8", "dir": "South" }
+      ]
+    },
+    {
+      "id": "documentary",
+      "name": "Documentary",
+      "channels": [
+        { "name": "Curiosity NOW", "url": "https://amg00170-amg00170c4-samsung-gb-4232.playouts.now.amagi.tv/playlist.m3u8", "dir": "East" }
+      ]
+    },
+    {
+      "id": "pluto",
+      "name": "Pluto",
+      "channels": [
+        { "name": "Romance LA", "url": "https://jmp2.uk/plu-5dd7ea2aeab5230009986735.m3u8", "dir": "NE" },
+        { "name": "Conspiracy", "url": "https://jmp2.uk/plu-5d4ae94ef1a1bbb350ca41bb.m3u8", "dir": "SE" },
+        { "name": "Cult", "url": "https://jmp2.uk/plu-5c665db3e6c01b72c4977bc2.m3u8", "dir": "SW" },
+        { "name": "Romantici", "url": "https://jmp2.uk/plu-608aa4a4cc92820007b663af.m3u8", "dir": "NW" },
+        { "name": "Movies 1", "url": "https://jmp2.uk/plu-5c5c3b948002db3c3e0b262e.m3u8", "dir": "North" },
+        { "name": "Movies GB", "url": "https://jmp2.uk/plu-5ad8d3a31b95267e225e4e09.m3u8", "dir": "South" },
+        { "name": "TV Romance", "url": "https://jmp2.uk/plu-5a66795ef91fef2c7031c599.m3u8", "dir": "East" },
+        { "name": "TDM", "url": "https://video01.brascast.com/juan6318/juan6318/playlist.m3u8", "dir": "West" }
+      ]
+    },
+    {
+      "id": "pluto_horror",
+      "name": "Pluto Horror",
+      "channels": [
+        { "name": "Horror", "url": "https://jmp2.uk/plu-685041d936c9361b1921c26c.m3u8", "dir": "North" },
+        { "name": "Horror US", "url": "https://jmp2.uk/plu-569546031a619b8f07ce6e25.m3u8", "dir": "South" },
+        { "name": "Sweden", "url": "https://jmp2.uk/plu-63a19e1b9ab2df0007bef7a7.m3u8", "dir": "East" }
+      ]
+    },
+    {
+      "id": "adult",
+      "name": "Adult",
+      "channels": [
+        { "name": "MTV India", "url": "https://da86m1sqpm3o0.cloudfront.net/28072023/smil:mtvindia.smil/playlist.m3u8", "dir": "West" },
+        { "name": "Dating UK", "url": "https://jmp2.uk/plu-692edd6bdb8695f63e14f3b9.m3u8", "dir": "East" },
+        { "name": "Dating Disasters", "url": "https://jmp2.uk/plu-651f239d9c7aeb0008286823.m3u8", "dir": "North" },
+        { "name": "MTV Dating (United States) CA", "url": "https://jmp2.uk/plu-64f8a0c230ab3300084369b8.m3u8", "dir": "North" },
+        { "name": "MTV Dating (United States) LatAm", "url": "https://jmp2.uk/plu-6851b909954170e0128bc71d.m3u8", "dir": "NE" }
+      ]
+    },
+    {
+      "id": "para",
+      "name": "Para",
+      "channels": [
+        { "name": "Para US", "url": "https://jmp2.uk/plu-5adf96e3e738977e2c31cb04.m3u8", "dir": "NE" },
+        { "name": "Para CA", "url": "https://jmp2.uk/plu-5adf96e3e738977e2c31cb04.m3u8", "dir": "SW" }
       ]
     }
   ]

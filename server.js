@@ -518,7 +518,7 @@ function probeMediaStreams(filePath) {
   return new Promise((resolve, reject) => {
     execFile(
       'ffprobe',
-      ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name', '-of', 'json', filePath],
+      ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name:format=duration', '-of', 'json', filePath],
       { timeout: 15000 },
       (err, stdout) => {
         if (err) return reject(err);
@@ -527,15 +527,40 @@ function probeMediaStreams(filePath) {
           const streams = Array.isArray(parsed.streams) ? parsed.streams : [];
           const videoStream = streams.find(s => s.codec_type === 'video');
           const audioStream = streams.find(s => s.codec_type === 'audio');
+          const duration = parsed.format && parsed.format.duration ? parseFloat(parsed.format.duration) : 0;
           resolve({
             hasVideo: Boolean(videoStream),
             hasAudio: Boolean(audioStream),
             videoCodec: videoStream ? String(videoStream.codec_name || '').toLowerCase() : '',
-            audioCodec: audioStream ? String(audioStream.codec_name || '').toLowerCase() : ''
+            audioCodec: audioStream ? String(audioStream.codec_name || '').toLowerCase() : '',
+            duration: Number.isFinite(duration) ? duration : 0
           });
         } catch (parseErr) {
           reject(parseErr);
         }
+      }
+    );
+  });
+}
+
+function detectLeadingFreezeTrimSeconds(filePath, totalDuration) {
+  return new Promise(resolve => {
+    if (!totalDuration || totalDuration < 2.5) return resolve(0);
+    execFile(
+      'ffmpeg',
+      ['-hide_banner', '-t', '7', '-i', filePath, '-vf', 'freezedetect=n=-60dB:d=0.6', '-f', 'null', '-'],
+      { timeout: 12000, maxBuffer: 4 * 1024 * 1024 },
+      (err, stdout, stderr) => {
+        const log = `${stdout || ''}\n${stderr || ''}`;
+        const startMatch = /lavfi\.freezedetect\.freeze_start:\s*([0-9.]+)/.exec(log);
+        const endMatch = /lavfi\.freezedetect\.freeze_end:\s*([0-9.]+)/.exec(log);
+        if (!startMatch || !endMatch) return resolve(0);
+        const fStart = parseFloat(startMatch[1]);
+        const fEnd = parseFloat(endMatch[1]);
+        if (Number.isFinite(fStart) && Number.isFinite(fEnd) && fStart <= 0.4 && fEnd >= 0.6 && fEnd <= 5.5 && totalDuration > fEnd + 1.0) {
+          return resolve(Number(fEnd.toFixed(3)));
+        }
+        return resolve(0);
       }
     );
   });
@@ -596,10 +621,18 @@ app.post('/api/record/remux', (req, res) => {
         return res.status(400).json({ error: 'No valid media streams found' });
       }
 
-      const ffmpegArgs = ['-y', '-fflags', '+genpts', '-i', inputPath];
+      const trimSec = probe.hasVideo
+        ? await detectLeadingFreezeTrimSeconds(inputPath, probe.duration)
+        : 0;
+
+      const ffmpegArgs = ['-y', '-fflags', '+genpts'];
+      if (trimSec > 0) {
+        ffmpegArgs.push('-ss', String(trimSec));
+      }
+      ffmpegArgs.push('-i', inputPath);
       if (probe.hasVideo) {
         ffmpegArgs.push('-map', '0:v:0');
-        if (probe.videoCodec === 'h264') {
+        if (probe.videoCodec === 'h264' && trimSec === 0) {
           ffmpegArgs.push('-c:v', 'copy');
         } else {
           ffmpegArgs.push('-c:v', 'libx264', '-crf', '15', '-preset', 'veryfast', '-pix_fmt', 'yuv420p');

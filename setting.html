@@ -327,7 +327,7 @@
         <div class="settings-card">
             <h2>
                 <span>🎬 Recording &amp; Capture Settings</span>
-                <span style="font-size: 0.8rem; font-weight: normal; color: #94a3b8;">Applies to News, International, Entertainment &amp; YouTube players</span>
+                <span style="font-size: 0.8rem; font-weight: normal; color: #94a3b8;">Applies to News, Entertainment &amp; YouTube players</span>
             </h2>
             <div style="display: flex; flex-direction: column; gap: 14px;">
                 <div class="app-toggle-row">
@@ -344,13 +344,27 @@
                     </label>
                 </div>
 
-                <div class="app-toggle-row">
+                <div class="app-toggle-row" id="row-rec-zoom">
+                    <div class="app-info">
+                        <span class="app-name">
+                            🔍 Mobile Central Zoom
+                            <span class="status-badge disabled" id="badge-rec-zoom">OFF</span>
+                        </span>
+                        <span class="app-key">Centrally zooms video to fill 9:16 frame instead of proportional center fit (requires Mobile Mode)</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="rec-setting-zoom">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="app-toggle-row" id="row-rec-focus">
                     <div class="app-info">
                         <span class="app-name">
                             🎯 Camera Focus Labeled Frame
                             <span class="status-badge disabled" id="badge-rec-focus">OFF</span>
                         </span>
-                        <span class="app-key">Overlays a camera focus viewfinder frame, HUD labels, and signature text on recordings &amp; snapshots</span>
+                        <span class="app-key">Overlays a camera focus viewfinder frame, HUD labels, and signature text on recordings &amp; snapshots (requires Mobile Mode)</span>
                     </div>
                     <label class="switch">
                         <input type="checkbox" id="rec-setting-focus">
@@ -408,10 +422,10 @@
             "videoViewer": { name: "🎞️ Video Viewer", defaultEnabled: true },
             "animationGallery": { name: "🖼️ Animation Gallery", defaultEnabled: true },
             "presentation": { name: "🖼️ Presentation", defaultEnabled: true },
-            "mobileSimulator": { name: "📱 Mobile Simulator", defaultEnabled: true },
+            "mobileSimulator": { name: "📱 Reels Viewer", defaultEnabled: true },
             "youtube": { name: "🔴 YouTube", defaultEnabled: true },
             "retroTV": { name: "📺 Live News", defaultEnabled: true },
-            "entertainmentTV": { name: "🎬 Hindi Entertainment", defaultEnabled: true },
+            "entertainmentTV": { name: "🎬 Entertainment", defaultEnabled: true },
             "iptv": { name: "📡 IP TV", defaultEnabled: true },
             "chatStory": { name: "💬 Chat Story Simulator", defaultEnabled: true },
             "musicPlayer": { name: "🎵 MP3 Music Player", defaultEnabled: true }
@@ -545,15 +559,18 @@
                 ? recApi.getCaptureSettings()
                 : {
                     mobileMode: localStorage.getItem('tv_record_mobile_mode') === '1',
+                    mobileZoom: localStorage.getItem('tv_record_mobile_zoom') === '1',
                     focusFrame: localStorage.getItem('tv_record_focus_frame') === '1',
                     signatureText: localStorage.getItem('tv_record_signature') || 'mux',
                     socialSignatures: {}
                 };
 
             const mobileEl = document.getElementById('rec-setting-mobile');
+            const zoomEl = document.getElementById('rec-setting-zoom');
             const focusEl = document.getElementById('rec-setting-focus');
             const sigEl = document.getElementById('rec-setting-signature');
             if (mobileEl) mobileEl.checked = Boolean(cfg.mobileMode);
+            if (zoomEl) zoomEl.checked = Boolean(cfg.mobileZoom);
             if (focusEl) focusEl.checked = Boolean(cfg.focusFrame);
             if (sigEl) sigEl.value = cfg.signatureText || 'mux';
 
@@ -589,22 +606,36 @@
 
         function updateCaptureBadges() {
             const mobileEl = document.getElementById('rec-setting-mobile');
+            const zoomEl = document.getElementById('rec-setting-zoom');
             const focusEl = document.getElementById('rec-setting-focus');
+            const zoomRow = document.getElementById('row-rec-zoom');
+            const focusRow = document.getElementById('row-rec-focus');
             const mobileBadge = document.getElementById('badge-rec-mobile');
+            const zoomBadge = document.getElementById('badge-rec-zoom');
             const focusBadge = document.getElementById('badge-rec-focus');
+            const mobileOn = Boolean(mobileEl && mobileEl.checked);
             if (mobileBadge && mobileEl) {
-                const on = mobileEl.checked;
-                mobileBadge.textContent = on ? 'ON' : 'OFF';
-                mobileBadge.className = `status-badge ${on ? 'enabled' : 'disabled'}`;
+                mobileBadge.textContent = mobileOn ? 'ON' : 'OFF';
+                mobileBadge.className = `status-badge ${mobileOn ? 'enabled' : 'disabled'}`;
+            }
+            if (zoomEl) zoomEl.disabled = !mobileOn;
+            if (focusEl) focusEl.disabled = !mobileOn;
+            if (zoomRow) zoomRow.style.opacity = mobileOn ? '1' : '0.45';
+            if (focusRow) focusRow.style.opacity = mobileOn ? '1' : '0.45';
+            if (zoomBadge && zoomEl) {
+                const on = mobileOn && zoomEl.checked;
+                zoomBadge.textContent = on ? 'ON' : 'OFF';
+                zoomBadge.className = `status-badge ${on ? 'enabled' : 'disabled'}`;
             }
             if (focusBadge && focusEl) {
-                const on = focusEl.checked;
+                const on = mobileOn && focusEl.checked;
                 focusBadge.textContent = on ? 'ON' : 'OFF';
                 focusBadge.className = `status-badge ${on ? 'enabled' : 'disabled'}`;
             }
         }
 
         document.getElementById('rec-setting-mobile').addEventListener('change', updateCaptureBadges);
+        document.getElementById('rec-setting-zoom').addEventListener('change', updateCaptureBadges);
         document.getElementById('rec-setting-focus').addEventListener('change', updateCaptureBadges);
         document.getElementById('apply-all-rec-sig-btn').addEventListener('click', () => {
             const recApi = window.TVVideoRecorder || {};
@@ -651,6 +682,7 @@
 
             // Save recording & capture settings
             const mobileChecked = document.getElementById('rec-setting-mobile').checked;
+            const zoomChecked = document.getElementById('rec-setting-zoom').checked;
             const focusChecked = document.getElementById('rec-setting-focus').checked;
             const sigRaw = document.getElementById('rec-setting-signature').value;
             const recApi = window.TVVideoRecorder || {};
@@ -666,6 +698,7 @@
             if (recApi.setCaptureSettings) {
                 const saved = recApi.setCaptureSettings({
                     mobileMode: mobileChecked,
+                    mobileZoom: zoomChecked,
                     focusFrame: focusChecked,
                     signatureText: sigRaw,
                     socialSignatures: socialPayload
@@ -692,6 +725,7 @@
                 const defSig = window.TVVideoRecorder.DEFAULT_SIGNATURE || 'mux';
                 window.TVVideoRecorder.setCaptureSettings({
                     mobileMode: false,
+                    mobileZoom: false,
                     focusFrame: false,
                     signatureText: defSig,
                     socialSignatures: null

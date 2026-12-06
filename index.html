@@ -4,327 +4,554 @@
     <meta name="google" content="notranslate">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bindsol.util</title>
+    <title>Bindsol.util | Media &amp; Utility Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg-dark: #0f111a;
+            --panel-bg: rgba(26, 29, 45, 0.75);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --card-bg: rgba(15, 17, 28, 0.88);
+            --accent-pink: #ff79c6;
+            --accent-cyan: #8be9fd;
+            --accent-purple: #bd93f9;
+            --accent-green: #50fa7b;
+            --accent-amber: #ffb86c;
+            --text-main: #f8f8f2;
+            --text-muted: #94a3b8;
+            --font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --radius-lg: 16px;
+            --radius-md: 14px;
+            --radius-sm: 8px;
+        }
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
 
-        :root {
-            --win-blue: #0078d7;
-            --win-cyan: #00b7c3;
-            --win-green: #107c41;
-            --win-orange: #d13438;
-            --win-purple: #881798;
-            --win-teal: #008272;
-            --win-bg: #000000;
-            --tile-text: #ffffff;
+        html, body {
+            max-width: 100vw;
+            overflow-x: hidden;
         }
 
         body {
-            background-color: #0b1326;
-            background-image: 
-                radial-gradient(circle at 10% 20%, #004578 0%, transparent 50%),
-                radial-gradient(circle at 90% 80%, #00188f 0%, transparent 60%),
-                linear-gradient(180deg, #00122e 0%, #000000 100%);
+            background-color: var(--bg-dark);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(189, 147, 249, 0.14) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 233, 253, 0.14) 0px, transparent 50%),
+                radial-gradient(at 85% 10%, rgba(255, 121, 198, 0.08) 0px, transparent 45%);
             background-attachment: fixed;
+            color: var(--text-main);
+            font-family: var(--font-family);
             min-height: 100vh;
-            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-            color: #ffffff;
-            overflow-x: hidden;
-            overflow-y: auto;
-            padding: 16px;
+            padding: 20px 24px;
         }
 
-        .container {
+        .app-container {
+            max-width: 1320px;
+            margin: 0 auto;
+            width: 100%;
             display: flex;
             flex-direction: column;
             gap: 20px;
-            max-width: 1400px;
-            margin: 0 auto;
-            min-height: 100vh;
+            min-height: calc(100vh - 40px);
         }
 
-        /* Windows 10 Start Header Bar */
-        .header {
-            padding: 12px 20px;
-            background: rgba(0, 0, 0, 0.6);
-            border-bottom: 2px solid var(--win-blue);
+        /* Header Card (b_art style) */
+        .header-card {
+            background: linear-gradient(135deg, rgba(30, 30, 46, 0.85) 0%, rgba(45, 43, 85, 0.85) 100%);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-lg);
+            padding: 18px 24px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 15px;
-            backdrop-filter: blur(20px);
+            gap: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
         }
 
-        .header h1 {
-            font-size: 1.5rem;
-            font-weight: 300;
-            letter-spacing: 1px;
-            color: #ffffff;
-            margin: 0;
+        .header-title {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 14px;
         }
 
-        .header img.logo {
-            height: 32px;
-            filter: drop-shadow(0 0 6px rgba(0, 120, 215, 0.8));
+        .brand-logo {
+            height: 46px;
+            width: auto;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(189, 147, 249, 0.35);
+        }
+
+        .header-title h1 {
+            font-family: 'Space Grotesk', var(--font-family);
+            font-size: 1.7rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, var(--accent-pink), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 0;
+        }
+
+        .header-subtitle {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            margin-top: 2px;
         }
 
         .header-actions {
             display: flex;
             align-items: center;
             gap: 10px;
+            flex-wrap: wrap;
         }
 
-        .nav-btn-link {
+        .status-pill {
+            background: linear-gradient(135deg, #1db954 0%, #191414 100%);
             color: #ffffff;
-            text-decoration: none;
-            font-weight: 600;
-            font-size: 0.85rem;
-            padding: 7px 16px;
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            transition: all 0.2s ease;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 7px 14px;
+            border-radius: 50px;
+            box-shadow: 0 6px 20px rgba(29, 185, 84, 0.35);
             white-space: nowrap;
         }
 
-        .nav-btn-link:hover {
-            background: var(--win-blue);
-            border-color: var(--win-blue);
-            transform: scale(1.02);
+        .nav-pill-link {
+            color: var(--text-main);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.84rem;
+            padding: 7px 14px;
+            border-radius: 10px;
+            background: rgba(15, 17, 26, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
         }
 
-        .nav-btn-settings:hover {
-            background: var(--win-cyan);
-            border-color: var(--win-cyan);
+        .nav-pill-link:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-cyan);
+            background: rgba(139, 233, 253, 0.14);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(139, 233, 253, 0.2);
         }
 
-        /* Windows 10 Metro Live Tile Grid Container */
-        .apps-section {
+        .nav-pill-settings:hover {
+            border-color: var(--accent-pink);
+            background: rgba(255, 121, 198, 0.14);
+            box-shadow: 0 6px 18px rgba(255, 121, 198, 0.2);
+        }
+
+        /* 4-Container 2x2 Quadrant Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            flex: 1;
+            align-items: stretch;
+        }
+
+        /* Container Card Styling (b_art .control-group-card) */
+        .section-container {
+            padding: 20px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--panel-border);
+            backdrop-filter: blur(12px);
             display: flex;
             flex-direction: column;
-            gap: 25px;
-            flex-grow: 1;
-            padding-bottom: 30px;
+            gap: 16px;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
         }
 
-        .category-title {
-            font-size: 1.15rem;
-            font-weight: 300;
-            color: #ffffff;
-            letter-spacing: 0.5px;
-            margin-bottom: 12px;
-            padding-left: 4px;
-            border-left: 4px solid var(--win-blue);
-            line-height: 1.2;
+        .section-header {
             display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
         }
 
-        /* Windows Metro Tile Grid */
-        .apps-grid {
+        .section-title {
+            font-family: 'Space Grotesk', var(--font-family);
+            font-size: 1.08rem;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-id-badge {
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 6px;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+        }
+
+        /* Container Color Themes from b_art */
+        .group-cyan {
+            background: rgba(139, 233, 253, 0.06);
+            border-color: rgba(139, 233, 253, 0.24);
+        }
+        .group-cyan .section-title { color: var(--accent-cyan); }
+        .group-cyan .section-id-badge {
+            background: rgba(139, 233, 253, 0.15);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(139, 233, 253, 0.35);
+        }
+
+        .group-purple {
+            background: rgba(189, 147, 249, 0.06);
+            border-color: rgba(189, 147, 249, 0.24);
+        }
+        .group-purple .section-title { color: var(--accent-purple); }
+        .group-purple .section-id-badge {
+            background: rgba(189, 147, 249, 0.15);
+            color: var(--accent-purple);
+            border: 1px solid rgba(189, 147, 249, 0.35);
+        }
+
+        .group-pink {
+            background: rgba(255, 121, 198, 0.06);
+            border-color: rgba(255, 121, 198, 0.24);
+        }
+        .group-pink .section-title { color: var(--accent-pink); }
+        .group-pink .section-id-badge {
+            background: rgba(255, 121, 198, 0.15);
+            color: var(--accent-pink);
+            border: 1px solid rgba(255, 121, 198, 0.35);
+        }
+
+        .group-green {
+            background: rgba(80, 250, 123, 0.06);
+            border-color: rgba(80, 250, 123, 0.24);
+        }
+        .group-green .section-title { color: var(--accent-green); }
+        .group-green .section-id-badge {
+            background: rgba(80, 250, 123, 0.15);
+            color: var(--accent-green);
+            border: 1px solid rgba(80, 250, 123, 0.35);
+        }
+
+        /* Square App Buttons Grid */
+        .apps-square-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
             gap: 12px;
             align-content: start;
         }
 
-        /* Windows 10 Metro Live Tile Card */
-        .app-card {
-            position: relative;
-            background-color: var(--win-blue);
-            border: 2px solid transparent;
-            min-height: 85px;
-            padding: 12px;
+        .app-square-btn {
+            aspect-ratio: 1 / 1;
+            background: var(--card-bg);
+            border: 2px solid rgba(255, 255, 255, 0.12);
+            border-radius: var(--radius-md);
+            padding: 14px 10px;
+            text-decoration: none;
+            color: var(--text-main);
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
-            overflow: hidden;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 10px;
             cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.1, 0.9, 0.2, 1);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
         }
 
-        .app-card:nth-child(2n) {
-            background-color: var(--win-teal);
-        }
-        .app-card:nth-child(3n) {
-            background-color: var(--win-purple);
-        }
-        .app-card:nth-child(4n) {
-            background-color: var(--win-orange);
-        }
-        .app-card:nth-child(5n) {
-            background-color: var(--win-green);
-        }
-
-        .app-card::after {
+        .app-square-btn::before {
             content: "";
             position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(0,0,0,0.3) 100%);
+            inset: 0;
+            background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08), transparent 70%);
             pointer-events: none;
         }
 
-        .app-card:hover {
-            transform: scale(1.03);
-            border-color: #ffffff;
-            box-shadow: 0 8px 24px rgba(0, 120, 215, 0.5);
-            z-index: 10;
+        .app-icon {
+            font-size: 2.15rem;
+            line-height: 1;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+            transition: transform 0.22s ease;
         }
 
-        .app-card h3 {
-            font-size: 0.98rem;
-            font-weight: 600;
-            color: #ffffff;
-            margin: 0;
-            z-index: 5;
-            letter-spacing: 0.5px;
-            text-shadow: 0 1px 3px rgba(0,0,0,0.6);
-        }
-
-        .app-card p {
-            font-size: 0.75rem;
-            color: rgba(255, 255, 255, 0.9);
+        .app-name {
+            font-size: 0.9rem;
+            font-weight: 700;
             line-height: 1.25;
-            margin-top: 6px;
-            z-index: 5;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
+            letter-spacing: 0.01em;
+            color: var(--text-main);
         }
 
-        @media (max-width: 768px) {
-            body { padding: 10px; }
-            .header {
-                flex-direction: column;
-                align-items: center;
-                text-align: center;
-            }
-            .apps-grid {
-                grid-template-columns: 1fr 1fr;
-                gap: 8px;
-            }
-            .app-card {
-                min-height: 110px;
-                padding: 12px;
-            }
-            .app-card h3 {
-                font-size: 0.9rem;
-            }
-            .app-card p {
-                font-size: 0.7rem;
-                -webkit-line-clamp: 2;
-            }
+        .app-square-btn:hover {
+            transform: translateY(-4px);
         }
 
-        @media (max-width: 480px) {
-            .apps-grid {
+        .app-square-btn:hover .app-icon {
+            transform: scale(1.1);
+        }
+
+        /* Per-Container Square Button Accents */
+        .group-cyan .app-square-btn {
+            border-color: rgba(56, 189, 248, 0.3);
+        }
+        .group-cyan .app-square-btn .app-name {
+            color: #7dd3fc;
+        }
+        .group-cyan .app-square-btn:hover {
+            border-color: #38bdf8;
+            box-shadow: 0 10px 24px rgba(56, 189, 248, 0.25);
+        }
+
+        .group-purple .app-square-btn {
+            border-color: rgba(167, 139, 250, 0.3);
+        }
+        .group-purple .app-square-btn .app-name {
+            color: #c4b5fd;
+        }
+        .group-purple .app-square-btn:hover {
+            border-color: #a78bfa;
+            box-shadow: 0 10px 24px rgba(167, 139, 250, 0.25);
+        }
+
+        .group-pink .app-square-btn {
+            border-color: rgba(244, 114, 182, 0.3);
+        }
+        .group-pink .app-square-btn .app-name {
+            color: #f9a8d4;
+        }
+        .group-pink .app-square-btn:hover {
+            border-color: #f472b6;
+            box-shadow: 0 10px 24px rgba(244, 114, 182, 0.25);
+        }
+
+        .group-green .app-square-btn {
+            border-color: rgba(52, 211, 153, 0.3);
+        }
+        .group-green .app-square-btn .app-name {
+            color: #6ee7b7;
+        }
+        .group-green .app-square-btn:hover {
+            border-color: #34d399;
+            box-shadow: 0 10px 24px rgba(52, 211, 153, 0.25);
+        }
+
+        /* Footer (b_art style) */
+        .footer-card {
+            margin-top: auto;
+            padding: 14px 22px;
+            background: rgba(13, 14, 24, 0.9);
+            border: 1px solid var(--panel-border);
+            border-radius: var(--radius-lg);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .footer-brand {
+            font-weight: 800;
+            font-size: 1rem;
+            background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .footer-meta {
+            color: #64748b;
+            font-size: 0.84rem;
+            margin-left: 10px;
+        }
+
+        .footer-links {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .footer-pill {
+            text-decoration: none;
+            color: #ffffff;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 6px 14px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #5865f2 0%, #4752c4 60%, #57f287 100%);
+            box-shadow: 0 6px 18px rgba(88, 101, 242, 0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .footer-pill:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(88, 101, 242, 0.4);
+        }
+
+        @media (max-width: 900px) {
+            body {
+                padding: 14px;
+            }
+            .dashboard-grid {
                 grid-template-columns: 1fr;
+                gap: 16px;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .header-card {
+                padding: 14px 16px;
+            }
+            .header-title h1 {
+                font-size: 1.35rem;
+            }
+            .apps-square-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+            .app-icon {
+                font-size: 1.85rem;
+            }
+            .app-name {
+                font-size: 0.82rem;
             }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1><img src="assets/bindsol.png" alt="Bindsol" class="logo">Bindsol.util</h1>
+    <div class="app-container">
+        <!-- Header Banner -->
+        <header class="header-card">
+            <div class="header-title">
+                <img src="assets/bindsol.png" alt="Bindsol" class="brand-logo">
+                <div>
+                    <h1>Bindsol.util</h1>
+                    <p class="header-subtitle">Unified Live TV, Media Viewers, Simulators &amp; Players Portal</p>
+                </div>
+            </div>
             <div class="header-actions">
-                <a href="setting.html" class="nav-btn-link nav-btn-settings">⚙️ Settings</a>
-                <a href="help.html" class="nav-btn-link">❓ Help & Docs</a>
+                <span class="status-pill" id="active-apps-count">⚡ 11 Active Apps</span>
+                <a href="setting.html" class="nav-pill-link nav-pill-settings">⚙️ Settings</a>
+                <a href="help.html" class="nav-pill-link">❓ Help &amp; Docs</a>
             </div>
-        </div>
+        </header>
 
-        <div class="apps-section">
-            
-            <!-- SECTION 1: Social Media Post -->
-            <div class="category-block" id="cat-social">
-                <h2 class="category-title">1) Social Media Post</h2>
-                <div class="apps-grid">
-                    <div class="app-card" data-app="chatStory" style="background-image: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.85) 90%), url('assets/chat.jpg');" onclick="window.location.href='Whatsapp.html'">
-                        <h3>💬 Chat Story Simulator</h3>
-                        <p>WhatsApp-style chat story simulator & replay.</p>
-                    </div>
+        <!-- 4-Container Grid (1: Top Left, 2: Top Right, 3: Bottom Left, 4: Bottom Right) -->
+        <main class="dashboard-grid">
+
+            <!-- Container 1 (Top Left): Online Television -->
+            <section class="section-container group-cyan" id="1">
+                <div class="section-header">
+                    <h2 class="section-title">📺 Online Television</h2>
+                    <span class="section-id-badge">01</span>
                 </div>
-            </div>
-
-            <!-- SECTION 2: Gallery -->
-            <div class="category-block" id="cat-gallery">
-                <h2 class="category-title">2) Gallery</h2>
-                <div class="apps-grid">
-                    <div class="app-card" data-app="cctv" style="background-image: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.85) 90%), url('assets/cctv.jpg');" onclick="window.location.href='CCTV.html'">
-                        <h3>📡 CCTV Control Center</h3>
-                        <p>Security control room CCTV video feed dashboard.</p>
-                    </div>
-
-                    <div class="app-card" data-app="videoViewer" style="background-image: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.85) 90%), url('assets/collage.jpg');" onclick="window.location.href='video.html'">
-                        <h3>🎞️ Video Viewer</h3>
-                        <p>Interactive video collage with full-screen playback.</p>
-                    </div>
-
-                    <div class="app-card" data-app="animationGallery" style="background-image: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.85) 90%), url('assets/collage.jpg');" onclick="window.location.href='animation.html'">
-                        <h3>🖼️ Animation Gallery</h3>
-                        <p>Dynamic grid gallery for animated content.</p>
-                    </div>
-
-                    <div class="app-card" data-app="presentation" style="background-image: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.85) 90%), url('assets/collage.jpg');" onclick="window.location.href='presentation.html'">
-                        <h3>🖼️ Presentation</h3>
-                        <p>Full-screen slideshow presentation manager.</p>
-                    </div>
-
-                    <div class="app-card" data-app="mobileSimulator" style="background-image: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.85) 90%), url('assets/mobile.jpg');" onclick="window.location.href='reelviewer.html'">
-                        <h3>📱 Reel Viewer</h3>
-                        <p>Smartphone mockup & TikTok/Reels feed simulator.</p>
-                    </div>
+                <div class="apps-square-grid">
+                    <a class="app-square-btn" data-app="retroTV" href="news.html">
+                        <span class="app-icon">📺</span>
+                        <span class="app-name">Live News</span>
+                    </a>
+                    <a class="app-square-btn" data-app="entertainmentTV" href="entertainment.html">
+                        <span class="app-icon">🎬</span>
+                        <span class="app-name">Entertainment</span>
+                    </a>
+                    <a class="app-square-btn" data-app="iptv" href="iptv.html">
+                        <span class="app-icon">📡</span>
+                        <span class="app-name">IP TV</span>
+                    </a>
                 </div>
-            </div>
+            </section>
 
-            <!-- SECTION 3: Online -->
-            <div class="category-block" id="cat-online">
-                <h2 class="category-title">3) Online</h2>
-                <div class="apps-grid">
-                    <div class="app-card" data-app="youtube" style="background-image: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.85) 90%), url('assets/tv.jpg');" onclick="window.location.href='youtube.html'">
-                        <h3>🔴 YouTube</h3>
-                        <p>Interactive dual YouTube live stream receiver.</p>
-                    </div>
-
-                    <div class="app-card" data-app="retroTV" style="background-image: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.85) 90%), url('assets/bindsol.png');" onclick="window.location.href='news.html'">
-                        <h3>📺 Live News</h3>
-                        <p>Vintage wood-cabinet CRT TV player.</p>
-                    </div>
-
-                    <div class="app-card" data-app="internationalTV" style="background-image: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.85) 90%), url('assets/tv.jpg');" onclick="window.location.href='international.html'">
-                        <h3>🌍 International TV</h3>
-                        <p>International channels and specialty live streams.</p>
-                    </div>
-
-                    <div class="app-card" data-app="entertainmentTV" style="background-image: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.85) 90%), url('assets/tv.jpg');" onclick="window.location.href='entertainment.html'">
-                        <h3>🎬 Hindi Entertainment</h3>
-                        <p>Hindi entertainment, movies, music, comedy, and kids TV.</p>
-                    </div>
-
-                    <div class="app-card" data-app="iptv" style="background-image: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.85) 90%), url('assets/cctv.jpg');" onclick="window.location.href='iptv.html'">
-                        <h3>📡 IP TV</h3>
-                        <p>Interactive 3-view live IPTV stream receiver.</p>
-                    </div>
-
-                    <div class="app-card" data-app="musicPlayer" style="background-image: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.85) 90%), url('assets/chat.jpg');" onclick="window.location.href='musicplayer.html'">
-                        <h3>🎵 MP3 Music Player</h3>
-                        <p>Dark glassmorphism audio player with background playback.</p>
-                    </div>
+            <!-- Container 2 (Top Right): Viewers -->
+            <section class="section-container group-purple" id="2">
+                <div class="section-header">
+                    <h2 class="section-title">🖼️ Viewers</h2>
+                    <span class="section-id-badge">02</span>
                 </div>
-            </div>
+                <div class="apps-square-grid">
+                    <a class="app-square-btn" data-app="cctv" href="CCTV.html">
+                        <span class="app-icon">📹</span>
+                        <span class="app-name">CCTV Control Center</span>
+                    </a>
+                    <a class="app-square-btn" data-app="videoViewer" href="video.html">
+                        <span class="app-icon">🎞️</span>
+                        <span class="app-name">Video Viewer</span>
+                    </a>
+                    <a class="app-square-btn" data-app="animationGallery" href="animation.html">
+                        <span class="app-icon">✨</span>
+                        <span class="app-name">Animation Gallery</span>
+                    </a>
+                    <a class="app-square-btn" data-app="presentation" href="presentation.html">
+                        <span class="app-icon">📽️</span>
+                        <span class="app-name">Presentation</span>
+                    </a>
+                </div>
+            </section>
 
-        </div>
+            <!-- Container 3 (Bottom Left): Emulators -->
+            <section class="section-container group-pink" id="3">
+                <div class="section-header">
+                    <h2 class="section-title">📱 Emulators</h2>
+                    <span class="section-id-badge">03</span>
+                </div>
+                <div class="apps-square-grid">
+                    <a class="app-square-btn" data-app="chatStory" href="Whatsapp.html">
+                        <span class="app-icon">💬</span>
+                        <span class="app-name">Chat Story Simulator</span>
+                    </a>
+                    <a class="app-square-btn" data-app="mobileSimulator" href="reelviewer.html">
+                        <span class="app-icon">📱</span>
+                        <span class="app-name">Reels Viewer</span>
+                    </a>
+                </div>
+            </section>
+
+            <!-- Container 4 (Bottom Right): Players -->
+            <section class="section-container group-green" id="4">
+                <div class="section-header">
+                    <h2 class="section-title">🎧 Players</h2>
+                    <span class="section-id-badge">04</span>
+                </div>
+                <div class="apps-square-grid">
+                    <a class="app-square-btn" data-app="youtube" href="youtube.html">
+                        <span class="app-icon">🔴</span>
+                        <span class="app-name">YouTube</span>
+                    </a>
+                    <a class="app-square-btn" data-app="musicPlayer" href="musicplayer.html">
+                        <span class="app-icon">🎵</span>
+                        <span class="app-name">MP3 Music Player</span>
+                    </a>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer-card">
+            <div>
+                <span class="footer-brand">Bindsol.util</span>
+                <span class="footer-meta">&copy; 2026 Bindsol. All rights reserved.</span>
+            </div>
+            <div class="footer-links">
+                <a href="help.html" class="footer-pill">📖 Help &amp; Documentation</a>
+            </div>
+        </footer>
     </div>
 
     <script>
@@ -344,11 +571,12 @@
                 console.warn('Could not load config/app.config.json:', err);
             }
 
-            const appCards = document.querySelectorAll('.app-card[data-app]');
+            let activeCount = 0;
+            const appCards = document.querySelectorAll('.app-square-btn[data-app]');
             appCards.forEach(card => {
                 const appKey = card.getAttribute('data-app');
                 const savedState = localStorage.getItem(ENABLED_PREFIX + appKey);
-                
+
                 let isEnabled = true;
                 if (savedState !== null) {
                     isEnabled = (savedState === 'true');
@@ -358,20 +586,22 @@
 
                 if (isEnabled) {
                     card.style.display = 'flex';
+                    activeCount++;
                 } else {
                     card.style.display = 'none';
                 }
             });
 
-            // Hide empty category blocks if all apps inside are disabled
-            const blocks = document.querySelectorAll('.category-block');
-            blocks.forEach(block => {
-                const visibleCards = block.querySelectorAll('.app-card[data-app]:not([style*="display: none"])');
-                if (visibleCards.length === 0) {
-                    block.style.display = 'none';
-                } else {
-                    block.style.display = 'block';
-                }
+            const countBadge = document.getElementById('active-apps-count');
+            if (countBadge) {
+                countBadge.textContent = `⚡ ${activeCount} Active App${activeCount === 1 ? '' : 's'}`;
+            }
+
+            // Hide empty containers if all apps inside are disabled
+            const containers = document.querySelectorAll('.section-container');
+            containers.forEach(container => {
+                const visibleCards = container.querySelectorAll('.app-square-btn[data-app]:not([style*="display: none"])');
+                container.style.display = visibleCards.length === 0 ? 'none' : 'flex';
             });
         }
 
@@ -379,6 +609,3 @@
     </script>
 </body>
 </html>
-
-
-

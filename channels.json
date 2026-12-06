@@ -179,11 +179,6 @@
           "name": "9X Tashan",
           "url": "https://wiselp.wiseplayout.com/9X_Tashan/master.m3u8",
           "dir": "SW"
-        },
-        {
-          "name": "Stingray Pop Adult",
-          "url": "https://lotus.stingray.com/manifest/ose-104ads-montreal/samsungtvplus/master.m3u8",
-          "dir": "South"
         }
       ]
     },
@@ -359,8 +354,8 @@
       ]
     },
     {
-      "id": "nur",
-      "name": "Nur",
+      "id": "adult",
+      "name": "Adult",
       "channels": [
         {
           "name": "Dating UK",
@@ -397,17 +392,6 @@
           "name": "Para CA",
           "url": "https://jmp2.uk/plu-5adf96e3e738977e2c31cb04.m3u8",
           "dir": "SW"
-        }
-      ]
-    },
-    {
-      "id": "unrated",
-      "name": "Unrated",
-      "channels": [
-        {
-          "name": "Stingray Pop Adult",
-          "url": "https://lotus.stingray.com/manifest/ose-104ads-montreal/samsungtvplus/master.m3u8",
-          "dir": "South"
         }
       ]
     }
