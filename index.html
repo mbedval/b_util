@@ -48,17 +48,17 @@
             color: var(--text-main);
             font-family: var(--font-family);
             min-height: 100vh;
-            padding: 20px 24px;
+            padding: 12px 16px;
         }
 
         .app-container {
-            max-width: 1320px;
+            max-width: 1000px;
             margin: 0 auto;
             width: 100%;
             display: flex;
             flex-direction: column;
-            gap: 20px;
-            min-height: calc(100vh - 40px);
+            gap: 12px;
+            min-height: calc(100vh - 24px);
         }
 
         /* Header Card (b_art style) */
@@ -66,32 +66,32 @@
             background: linear-gradient(135deg, rgba(30, 30, 46, 0.85) 0%, rgba(45, 43, 85, 0.85) 100%);
             backdrop-filter: blur(12px);
             border: 1px solid var(--panel-border);
-            border-radius: var(--radius-lg);
-            padding: 18px 24px;
+            border-radius: 12px;
+            padding: 10px 16px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 16px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+            gap: 10px;
+            box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
         }
 
         .header-title {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 10px;
         }
 
         .brand-logo {
-            height: 46px;
+            height: 34px;
             width: auto;
-            border-radius: 10px;
-            box-shadow: 0 4px 15px rgba(189, 147, 249, 0.35);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(189, 147, 249, 0.35);
         }
 
         .header-title h1 {
             font-family: 'Space Grotesk', var(--font-family);
-            font-size: 1.7rem;
+            font-size: 1.3rem;
             font-weight: 700;
             letter-spacing: -0.02em;
             background: linear-gradient(90deg, var(--accent-pink), var(--accent-cyan));
@@ -103,25 +103,25 @@
 
         .header-subtitle {
             color: var(--text-muted);
-            font-size: 0.88rem;
-            margin-top: 2px;
+            font-size: 0.76rem;
+            margin-top: 1px;
         }
 
         .header-actions {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             flex-wrap: wrap;
         }
 
         .status-pill {
             background: linear-gradient(135deg, #1db954 0%, #191414 100%);
             color: #ffffff;
-            font-size: 0.82rem;
+            font-size: 0.74rem;
             font-weight: 700;
-            padding: 7px 14px;
+            padding: 5px 11px;
             border-radius: 50px;
-            box-shadow: 0 6px 20px rgba(29, 185, 84, 0.35);
+            box-shadow: 0 4px 14px rgba(29, 185, 84, 0.35);
             white-space: nowrap;
         }
 
@@ -129,16 +129,16 @@
             color: var(--text-main);
             text-decoration: none;
             font-weight: 600;
-            font-size: 0.84rem;
-            padding: 7px 14px;
-            border-radius: 10px;
+            font-size: 0.76rem;
+            padding: 5px 11px;
+            border-radius: 8px;
             background: rgba(15, 17, 26, 0.7);
             border: 1px solid rgba(255, 255, 255, 0.12);
             transition: all 0.2s ease;
             white-space: nowrap;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
         }
 
         .nav-pill-link:hover {
@@ -159,21 +159,21 @@
         .dashboard-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 20px;
+            gap: 10px;
             flex: 1;
-            align-items: stretch;
+            align-content: start;
         }
 
-        /* Container Card Styling (b_art .control-group-card) */
+        /* Container Card Styling (50% compact size, b_art .control-group-card) */
         .section-container {
-            padding: 20px;
-            border-radius: var(--radius-lg);
+            padding: 10px 12px;
+            border-radius: 12px;
             border: 1px solid var(--panel-border);
             backdrop-filter: blur(12px);
             display: flex;
             flex-direction: column;
-            gap: 16px;
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+            gap: 8px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
             transition: border-color 0.25s ease, box-shadow 0.25s ease;
         }
 
@@ -181,26 +181,26 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding-bottom: 12px;
+            padding-bottom: 6px;
             border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
         }
 
         .section-title {
             font-family: 'Space Grotesk', var(--font-family);
-            font-size: 1.08rem;
+            font-size: 0.86rem;
             font-weight: 700;
             letter-spacing: 0.2px;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 6px;
         }
 
         .section-id-badge {
-            font-size: 0.72rem;
+            font-size: 0.62rem;
             font-weight: 800;
-            padding: 3px 9px;
-            border-radius: 6px;
-            letter-spacing: 0.6px;
+            padding: 2px 6px;
+            border-radius: 5px;
+            letter-spacing: 0.5px;
             text-transform: uppercase;
         }
 
@@ -249,20 +249,20 @@
             border: 1px solid rgba(80, 250, 123, 0.35);
         }
 
-        /* Square App Buttons Grid */
+        /* Square App Buttons Grid (50% reduced button size) */
         .apps-square-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
-            gap: 12px;
+            grid-template-columns: repeat(auto-fill, minmax(74px, 84px));
+            gap: 8px;
             align-content: start;
         }
 
         .app-square-btn {
             aspect-ratio: 1 / 1;
             background: var(--card-bg);
-            border: 2px solid rgba(255, 255, 255, 0.12);
-            border-radius: var(--radius-md);
-            padding: 14px 10px;
+            border: 1.5px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            padding: 6px 4px;
             text-decoration: none;
             color: var(--text-main);
             display: flex;
@@ -270,7 +270,7 @@
             align-items: center;
             justify-content: center;
             text-align: center;
-            gap: 10px;
+            gap: 5px;
             cursor: pointer;
             position: relative;
             overflow: hidden;
@@ -286,22 +286,23 @@
         }
 
         .app-icon {
-            font-size: 2.15rem;
+            font-size: 1.25rem;
             line-height: 1;
-            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+            filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
             transition: transform 0.22s ease;
         }
 
         .app-name {
-            font-size: 0.9rem;
+            font-size: 0.65rem;
             font-weight: 700;
-            line-height: 1.25;
+            line-height: 1.15;
             letter-spacing: 0.01em;
             color: var(--text-main);
+            word-break: break-word;
         }
 
         .app-square-btn:hover {
-            transform: translateY(-4px);
+            transform: translateY(-2px);
         }
 
         .app-square-btn:hover .app-icon {
@@ -356,20 +357,20 @@
         /* Footer (b_art style) */
         .footer-card {
             margin-top: auto;
-            padding: 14px 22px;
+            padding: 8px 16px;
             background: rgba(13, 14, 24, 0.9);
             border: 1px solid var(--panel-border);
-            border-radius: var(--radius-lg);
+            border-radius: 12px;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 8px;
         }
 
         .footer-brand {
             font-weight: 800;
-            font-size: 1rem;
+            font-size: 0.88rem;
             background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -378,25 +379,25 @@
 
         .footer-meta {
             color: #64748b;
-            font-size: 0.84rem;
-            margin-left: 10px;
+            font-size: 0.74rem;
+            margin-left: 8px;
         }
 
         .footer-links {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 8px;
         }
 
         .footer-pill {
             text-decoration: none;
             color: #ffffff;
-            font-size: 0.82rem;
+            font-size: 0.74rem;
             font-weight: 700;
-            padding: 6px 14px;
-            border-radius: 12px;
+            padding: 4px 10px;
+            border-radius: 9px;
             background: linear-gradient(135deg, #5865f2 0%, #4752c4 60%, #57f287 100%);
-            box-shadow: 0 6px 18px rgba(88, 101, 242, 0.3);
+            box-shadow: 0 4px 12px rgba(88, 101, 242, 0.3);
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 
@@ -407,30 +408,30 @@
 
         @media (max-width: 900px) {
             body {
-                padding: 14px;
+                padding: 10px;
             }
             .dashboard-grid {
                 grid-template-columns: 1fr;
-                gap: 16px;
+                gap: 10px;
             }
         }
 
         @media (max-width: 520px) {
             .header-card {
-                padding: 14px 16px;
+                padding: 10px 12px;
             }
             .header-title h1 {
-                font-size: 1.35rem;
+                font-size: 1.15rem;
             }
             .apps-square-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 10px;
+                grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+                gap: 6px;
             }
             .app-icon {
-                font-size: 1.85rem;
+                font-size: 1.1rem;
             }
             .app-name {
-                font-size: 0.82rem;
+                font-size: 0.6rem;
             }
         }
     </style>

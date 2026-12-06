@@ -7,7 +7,11 @@ window.collageFiles = {
   ],
   "mobilevideos": [],
   "animation": [],
-  "wallpapers": [],
+  "wallpapers": [
+    "input/wallpapers/webcam_snapshot (2).jpg",
+    "input/wallpapers/webcam_snapshot (4).jpg",
+    "input/wallpapers/webcam_snapshot.jpg"
+  ],
   "chatstory": [
     "input/chatstory/story.json"
   ],

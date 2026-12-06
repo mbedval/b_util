@@ -2,6 +2,8 @@
   'use strict';
 
   const DEFAULT_SIGNATURE = 'mux';
+  const DEFAULT_CLIP_DURATION_MS = 59000;
+  const LONG_RECORD_DURATION_MS = 10 * 60 * 1000; // 10 minutes when Clip is OFF
   const MOBILE_WIDTH = 1080;
   const MOBILE_HEIGHT = 1920;
   const SOCIAL_PLATFORMS = ['instagram', 'twitter', 'tumblr', 'facebook'];
@@ -13,8 +15,11 @@
   };
   const STORAGE_KEYS = {
     mobileMode: 'tv_record_mobile_mode',
+    stackMobile: 'tv_record_stack_mobile',
     mobileZoom: 'tv_record_mobile_zoom',
     focusFrame: 'tv_record_focus_frame',
+    clipMode: 'tv_record_clip_mode',
+    signatureVisible: 'tv_record_sig_visible',
     signatureText: 'tv_record_signature',
     socialSignatures: 'tv_record_social_signatures'
   };
@@ -74,8 +79,11 @@
 
   function getCaptureSettings() {
     const mobileRaw = safeStorageGet(STORAGE_KEYS.mobileMode);
+    const stackRaw = safeStorageGet(STORAGE_KEYS.stackMobile);
     const zoomRaw = safeStorageGet(STORAGE_KEYS.mobileZoom);
     const focusRaw = safeStorageGet(STORAGE_KEYS.focusFrame);
+    const clipRaw = safeStorageGet(STORAGE_KEYS.clipMode);
+    const sigVisRaw = safeStorageGet(STORAGE_KEYS.signatureVisible);
     const sigRaw = safeStorageGet(STORAGE_KEYS.signatureText);
     const signatureText = normalizeSignatureText(sigRaw);
 
@@ -89,11 +97,21 @@
 
     return {
       mobileMode: mobileRaw === '1' || mobileRaw === 'true',
+      stackMobile: stackRaw === '1' || stackRaw === 'true',
       mobileZoom: zoomRaw === '1' || zoomRaw === 'true',
       focusFrame: focusRaw === '1' || focusRaw === 'true',
+      clipMode: clipRaw === null ? true : (clipRaw === '1' || clipRaw === 'true'),
+      signatureVisible: sigVisRaw === null ? true : (sigVisRaw === '1' || sigVisRaw === 'true'),
       signatureText,
       socialSignatures: normalizeSocialSignatures(socialRaw, signatureText)
     };
+  }
+
+  function getClipSegmentDurationMs(clipMode, customClipMs = 0) {
+    if (clipMode === false) {
+      return LONG_RECORD_DURATION_MS;
+    }
+    return Math.max(DEFAULT_CLIP_DURATION_MS, Number(customClipMs) || DEFAULT_CLIP_DURATION_MS);
   }
 
   function setCaptureSettings(partial = {}) {
@@ -123,15 +141,21 @@
 
     const next = {
       mobileMode: typeof partial.mobileMode === 'boolean' ? partial.mobileMode : current.mobileMode,
+      stackMobile: typeof partial.stackMobile === 'boolean' ? partial.stackMobile : current.stackMobile,
       mobileZoom: typeof partial.mobileZoom === 'boolean' ? partial.mobileZoom : current.mobileZoom,
       focusFrame: typeof partial.focusFrame === 'boolean' ? partial.focusFrame : current.focusFrame,
+      clipMode: typeof partial.clipMode === 'boolean' ? partial.clipMode : current.clipMode,
+      signatureVisible: typeof partial.signatureVisible === 'boolean' ? partial.signatureVisible : current.signatureVisible,
       signatureText: nextSig,
       socialSignatures: nextSocial
     };
 
     safeStorageSet(STORAGE_KEYS.mobileMode, next.mobileMode ? '1' : '0');
+    safeStorageSet(STORAGE_KEYS.stackMobile, next.stackMobile ? '1' : '0');
     safeStorageSet(STORAGE_KEYS.mobileZoom, next.mobileZoom ? '1' : '0');
     safeStorageSet(STORAGE_KEYS.focusFrame, next.focusFrame ? '1' : '0');
+    safeStorageSet(STORAGE_KEYS.clipMode, next.clipMode ? '1' : '0');
+    safeStorageSet(STORAGE_KEYS.signatureVisible, next.signatureVisible ? '1' : '0');
     safeStorageSet(STORAGE_KEYS.signatureText, next.signatureText);
     safeStorageSet(STORAGE_KEYS.socialSignatures, JSON.stringify(next.socialSignatures));
 
@@ -387,6 +411,7 @@
   function drawSocialSignatureBadge(ctx, width, height, vr, options = {}) {
     const {
       mobileMode = false,
+      stackMobile = false,
       mobileZoom = false,
       signatureText = DEFAULT_SIGNATURE,
       socialSignatures = null,
@@ -454,7 +479,7 @@
     const boxW = Math.ceil(padX * 2 + contentW);
     const boxH = Math.ceil(padY * 2 + contentH);
 
-    const fullBleed = !mobileMode || mobileZoom || (vr.y + vr.h >= height - hudInset - 20);
+    const fullBleed = !mobileMode || mobileZoom || stackMobile || (vr.y + vr.h >= height - hudInset - 20);
     const anchorRightX = fullBleed
       ? (width - hudInset - Math.max(12, Math.round(minDim * 0.012)))
       : (vr.x + vr.w - Math.max(20, Math.round(minDim * 0.024)));
@@ -520,7 +545,9 @@
   function drawStaticFocusHud(ctx, width, height, videoRect, options = {}) {
     const {
       mobileMode = false,
+      stackMobile = false,
       mobileZoom = false,
+      signatureVisible = true,
       signatureText = DEFAULT_SIGNATURE,
       socialSignatures = null,
       channelName = 'LIVE STREAM'
@@ -566,7 +593,8 @@
 
     // Green corner brackets inside the white border, hugging the video border
     const vr = videoRect || { x: 0, y: 0, w: width, h: height };
-    const fullBleed = !mobileMode || mobileZoom || (vr.w >= width - pad * 2 && vr.h >= height - pad * 2);
+    const isPortraitMode = Boolean(mobileMode || stackMobile);
+    const fullBleed = !isPortraitMode || (!stackMobile && mobileZoom) || (vr.w >= width - pad * 2 && vr.h >= height - pad * 2);
     const greenInset = fullBleed ? (pad + Math.max(10, Math.round(minDim * 0.012))) : 8;
     const greenRect = fullBleed
       ? { x: greenInset, y: greenInset, w: width - greenInset * 2, h: height - greenInset * 2 }
@@ -610,29 +638,36 @@
     const hudFont = `700 ${hudPx}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
     const hudInset = pad + Math.max(10, Math.round(minDim * 0.012));
 
-    // Top-right label: Channel + Mobile/HD + Resolution
+    // Top-right label: Channel + Mobile/Stack/HD + Resolution
     const cleanCh = String(channelName || 'STREAM').trim().replace(/\s+/g, ' ').slice(0, 22).toUpperCase();
-    const modeTag = mobileMode ? (mobileZoom ? 'MOBILE 9:16 ZOOM' : 'MOBILE 9:16') : 'HD';
+    const modeTag = stackMobile
+      ? (mobileZoom ? 'STACK 9:16 ZOOM' : 'STACK 9:16')
+      : (mobileMode ? (mobileZoom ? 'MOBILE 9:16 ZOOM' : 'MOBILE 9:16') : 'HD');
     const topRightText = `${cleanCh} • ${modeTag} • ${width}×${height}`;
     drawHudPill(ctx, topRightText, width - hudInset, hudInset, {
       align: 'right',
       baseline: 'top',
       font: hudFont,
       textColor: '#e2e8f0',
-      borderColor: mobileMode ? 'rgba(56, 189, 248, 0.55)' : 'rgba(255, 255, 255, 0.25)',
+      borderColor: stackMobile
+        ? 'rgba(245, 158, 11, 0.6)'
+        : (mobileMode ? 'rgba(56, 189, 248, 0.55)' : 'rgba(255, 255, 255, 0.25)'),
       padX: Math.round(hudPx * 0.75),
       padY: Math.round(hudPx * 0.45)
     });
 
-    // Social Media Signature badge overlaid partially on the focus-centered streamed video edge
-    drawSocialSignatureBadge(ctx, width, height, vr, {
-      mobileMode,
-      mobileZoom,
-      signatureText,
-      socialSignatures,
-      sigPx,
-      hudInset
-    });
+    // Social Media Signature badge overlaid cleanly at the bottom margin when visible
+    if (signatureVisible) {
+      drawSocialSignatureBadge(ctx, width, height, vr, {
+        mobileMode: isPortraitMode,
+        stackMobile,
+        mobileZoom,
+        signatureText,
+        socialSignatures,
+        sigPx,
+        hudInset
+      });
+    }
   }
 
   function drawDynamicFocusHud(ctx, width, height, options = {}) {
@@ -685,13 +720,122 @@
     drawDynamicFocusHud(ctx, width, height, options);
   }
 
+  function computeStackMobileLayout(width, height) {
+    const W = width || MOBILE_WIDTH;
+    const H = height || MOBILE_HEIGHT;
+    // Allocate free vertical margin budget: 50% top, 15% span gap, 35% bottom
+    const totalFreeH = Math.round(H * (320 / 1920));
+    const topFree = Math.round(totalFreeH * 0.50);
+    const midGap = Math.round(totalFreeH * 0.15);
+    const bottomFree = totalFreeH - topFree - midGap;
+    const sideMargin = Math.max(12, Math.round(W * (24 / 1080)));
+    const cardW = W - sideMargin * 2;
+    const availableCardH = H - topFree - midGap - bottomFree;
+    const cardH = Math.floor(availableCardH / 2);
+    const topCard = { x: sideMargin, y: topFree, w: cardW, h: cardH };
+    const bottomCard = { x: sideMargin, y: topFree + cardH + midGap, w: cardW, h: cardH };
+    const cornerRadius = Math.max(10, Math.round(W * (18 / 1080)));
+    return {
+      width: W,
+      height: H,
+      totalFreeH,
+      topFree,
+      midGap,
+      bottomFree,
+      sideMargin,
+      cornerRadius,
+      topCard,
+      bottomCard,
+      unionRect: {
+        x: sideMargin,
+        y: topCard.y,
+        w: cardW,
+        h: (bottomCard.y + bottomCard.h) - topCard.y
+      }
+    };
+  }
+
+  function drawPortraitAmbientBackground(ctx, video, W, H, vw, vh, activeFilter, bgCanvas, hudCache) {
+    if (bgCanvas) {
+      const bgW = bgCanvas.width;
+      const bgH = bgCanvas.height;
+      const shouldRefreshBg = !hudCache || (hudCache.frameCount % 2 === 0);
+      if (shouldRefreshBg) {
+        const bgCtx = bgCanvas.getContext('2d');
+        bgCtx.save();
+        bgCtx.clearRect(0, 0, bgW, bgH);
+        const coverScale = Math.max(bgW / vw, bgH / vh);
+        const cw = vw * coverScale;
+        const ch = vh * coverScale;
+        const cx = (bgW - cw) / 2;
+        const cy = (bgH - ch) / 2;
+        if (activeFilter) bgCtx.filter = activeFilter;
+        bgCtx.drawImage(video, cx, cy, cw, ch);
+        bgCtx.restore();
+      }
+      ctx.drawImage(bgCanvas, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#070b14';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (!hudCache || !hudCache.vignetteGradient) {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, 'rgba(4, 8, 16, 0.62)');
+      grad.addColorStop(0.28, 'rgba(4, 8, 16, 0.42)');
+      grad.addColorStop(0.72, 'rgba(4, 8, 16, 0.42)');
+      grad.addColorStop(1, 'rgba(4, 8, 16, 0.68)');
+      if (hudCache) hudCache.vignetteGradient = grad;
+      ctx.fillStyle = grad;
+    } else {
+      ctx.fillStyle = hudCache.vignetteGradient;
+    }
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawStackHalfPanel(ctx, video, srcX, srcW, srcH, card, cornerR, effectiveZoom, activeFilter) {
+    ctx.save();
+    drawRoundedRectPath(ctx, card.x, card.y, card.w, card.h, cornerR);
+    ctx.fillStyle = 'rgba(4, 8, 18, 0.78)';
+    ctx.fill();
+    ctx.clip();
+
+    if (effectiveZoom) {
+      const coverScale = Math.max(card.w / srcW, card.h / srcH);
+      const cropW = Math.min(srcW, card.w / coverScale);
+      const cropH = Math.min(srcH, card.h / coverScale);
+      const cropX = srcX + Math.max(0, (srcW - cropW) / 2);
+      const cropY = Math.max(0, (srcH - cropH) / 2);
+      if (activeFilter) ctx.filter = activeFilter;
+      ctx.drawImage(video, cropX, cropY, cropW, cropH, card.x, card.y, card.w, card.h);
+    } else {
+      const fitScale = Math.min(card.w / srcW, card.h / srcH);
+      const drawW = Math.round(srcW * fitScale);
+      const drawH = Math.round(srcH * fitScale);
+      const drawX = Math.round(card.x + (card.w - drawW) / 2);
+      const drawY = Math.round(card.y + (card.h - drawH) / 2);
+      if (activeFilter) ctx.filter = activeFilter;
+      ctx.drawImage(video, srcX, 0, srcW, srcH, drawX, drawY, drawW, drawH);
+    }
+    ctx.restore();
+
+    ctx.save();
+    drawRoundedRectPath(ctx, card.x, card.y, card.w, card.h, cornerR);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function renderCompositedFrame(ctx, video, opts = {}) {
     const {
       width,
       height,
       mobileMode = false,
+      stackMobile = false,
       mobileZoom = false,
       focusFrame = false,
+      signatureVisible = true,
       signatureText = DEFAULT_SIGNATURE,
       socialSignatures = null,
       channelName = 'STREAM',
@@ -703,8 +847,11 @@
       hudCache = null
     } = opts;
 
-    const effectiveZoom = Boolean(mobileMode && mobileZoom);
-    const effectiveFocus = Boolean(mobileMode && focusFrame);
+    const effectiveStack = Boolean(stackMobile);
+    const isPortraitMode = Boolean(mobileMode || effectiveStack);
+    const effectiveZoom = Boolean(isPortraitMode && mobileZoom);
+    const effectiveFocus = Boolean(isPortraitMode && focusFrame);
+    const effectiveSignature = Boolean(isPortraitMode && signatureVisible);
 
     const W = width;
     const H = height;
@@ -718,7 +865,16 @@
 
     let videoRect;
 
-    if (mobileMode) {
+    if (effectiveStack) {
+      drawPortraitAmbientBackground(ctx, video, W, H, vw, vh, activeFilter, bgCanvas, hudCache);
+      const layout = computeStackMobileLayout(W, H);
+      const leftSrcW = vw / 2;
+      const rightSrcW = vw - leftSrcW;
+      // Left half stacked on top, right half stacked on bottom
+      drawStackHalfPanel(ctx, video, 0, leftSrcW, vh, layout.topCard, layout.cornerRadius, effectiveZoom, activeFilter);
+      drawStackHalfPanel(ctx, video, leftSrcW, rightSrcW, vh, layout.bottomCard, layout.cornerRadius, effectiveZoom, activeFilter);
+      videoRect = layout.unionRect;
+    } else if (mobileMode) {
       if (effectiveZoom) {
         // Central zoom (9:16 cover crop around horizontal/vertical center)
         ctx.fillStyle = '#000000';
@@ -741,43 +897,7 @@
 
         videoRect = { x: 0, y: 0, w: W, h: H };
       } else {
-        // 1. Fast bilinear-blurred ambient background filling 9:16 mobile canvas (no expensive per-frame blur filter)
-        if (bgCanvas) {
-          const bgW = bgCanvas.width;
-          const bgH = bgCanvas.height;
-          const shouldRefreshBg = !hudCache || (hudCache.frameCount % 2 === 0);
-          if (shouldRefreshBg) {
-            const bgCtx = bgCanvas.getContext('2d');
-            bgCtx.save();
-            bgCtx.clearRect(0, 0, bgW, bgH);
-            const coverScale = Math.max(bgW / vw, bgH / vh);
-            const cw = vw * coverScale;
-            const ch = vh * coverScale;
-            const cx = (bgW - cw) / 2;
-            const cy = (bgH - ch) / 2;
-            if (activeFilter) bgCtx.filter = activeFilter;
-            bgCtx.drawImage(video, cx, cy, cw, ch);
-            bgCtx.restore();
-          }
-          ctx.drawImage(bgCanvas, 0, 0, W, H);
-        } else {
-          ctx.fillStyle = '#070b14';
-          ctx.fillRect(0, 0, W, H);
-        }
-
-        // Vertical studio dark overlay (cached as gradient or drawn fast)
-        if (!hudCache || !hudCache.vignetteGradient) {
-          const grad = ctx.createLinearGradient(0, 0, 0, H);
-          grad.addColorStop(0, 'rgba(4, 8, 16, 0.62)');
-          grad.addColorStop(0.28, 'rgba(4, 8, 16, 0.42)');
-          grad.addColorStop(0.72, 'rgba(4, 8, 16, 0.42)');
-          grad.addColorStop(1, 'rgba(4, 8, 16, 0.68)');
-          if (hudCache) hudCache.vignetteGradient = grad;
-          ctx.fillStyle = grad;
-        } else {
-          ctx.fillStyle = hudCache.vignetteGradient;
-        }
-        ctx.fillRect(0, 0, W, H);
+        drawPortraitAmbientBackground(ctx, video, W, H, vw, vh, activeFilter, bgCanvas, hudCache);
 
         // 2. Full source video fitted cleanly inside 9:16 portrait view (no cropping)
         const fitScale = Math.min(W / vw, H / vh);
@@ -823,14 +943,16 @@
 
     if (effectiveFocus) {
       if (hudCache && hudCache.staticCanvas && hudCache.dynamicCanvas) {
-        const staticKey = `${W}x${H}|${mobileMode}|${effectiveZoom}|${videoRect.x},${videoRect.y},${videoRect.w},${videoRect.h}|${channelName}|${signatureText}|${JSON.stringify(socialSignatures)}`;
+        const staticKey = `${W}x${H}|${isPortraitMode}|${effectiveStack}|${effectiveZoom}|${effectiveSignature}|${videoRect.x},${videoRect.y},${videoRect.w},${videoRect.h}|${channelName}|${signatureText}|${JSON.stringify(socialSignatures)}`;
         if (hudCache.staticKey !== staticKey) {
           hudCache.staticKey = staticKey;
           const sCtx = hudCache.staticCanvas.getContext('2d');
           sCtx.clearRect(0, 0, W, H);
           drawStaticFocusHud(sCtx, W, H, videoRect, {
-            mobileMode,
+            mobileMode: isPortraitMode,
+            stackMobile: effectiveStack,
             mobileZoom: effectiveZoom,
+            signatureVisible: effectiveSignature,
             signatureText,
             socialSignatures,
             channelName
@@ -853,14 +975,49 @@
         ctx.drawImage(hudCache.dynamicCanvas, 0, 0);
       } else {
         drawCameraFocusOverlay(ctx, W, H, videoRect, {
-          mobileMode,
+          mobileMode: isPortraitMode,
+          stackMobile: effectiveStack,
           mobileZoom: effectiveZoom,
+          signatureVisible: effectiveSignature,
           signatureText,
           socialSignatures,
           channelName,
           isRecording,
           elapsedSec,
           modeLabel
+        });
+      }
+    } else if (effectiveSignature) {
+      const minDim = Math.min(W, H);
+      const pad = Math.max(16, Math.round(minDim * 0.03));
+      const sigPx = Math.max(14, Math.round(minDim * 0.019));
+      const hudInset = pad + Math.max(10, Math.round(minDim * 0.012));
+      if (hudCache && hudCache.staticCanvas) {
+        const staticKey = `sigonly|${W}x${H}|${isPortraitMode}|${effectiveStack}|${effectiveZoom}|${effectiveSignature}|${videoRect.x},${videoRect.y},${videoRect.w},${videoRect.h}|${signatureText}|${JSON.stringify(socialSignatures)}`;
+        if (hudCache.staticKey !== staticKey) {
+          hudCache.staticKey = staticKey;
+          const sCtx = hudCache.staticCanvas.getContext('2d');
+          sCtx.clearRect(0, 0, W, H);
+          drawSocialSignatureBadge(sCtx, W, H, videoRect, {
+            mobileMode: isPortraitMode,
+            stackMobile: effectiveStack,
+            mobileZoom: effectiveZoom,
+            signatureText,
+            socialSignatures,
+            sigPx,
+            hudInset
+          });
+        }
+        ctx.drawImage(hudCache.staticCanvas, 0, 0);
+      } else {
+        drawSocialSignatureBadge(ctx, W, H, videoRect, {
+          mobileMode: isPortraitMode,
+          stackMobile: effectiveStack,
+          mobileZoom: effectiveZoom,
+          signatureText,
+          socialSignatures,
+          sigPx,
+          hudInset
         });
       }
     }
@@ -926,12 +1083,16 @@
     const t = Math.max(0, Math.min(1, Number(transition && transition.progress) || 0));
     const ease = easeInOutCubic(t);
     const type = (transition && transition.type) || 'smooth-morph';
+    const fromStack = Boolean(transition && transition.fromStack);
+    const toStack = Boolean(transition && transition.toStack);
     const fromZoom = Boolean(transition && transition.fromZoom);
     const toZoom = Boolean(transition && transition.toZoom);
     const fromFocus = Boolean(transition && transition.fromFocus);
     const toFocus = Boolean(transition && transition.toFocus);
+    const fromSig = transition && typeof transition.fromSignature === 'boolean' ? transition.fromSignature : true;
+    const toSig = transition && typeof transition.toSignature === 'boolean' ? transition.toSignature : true;
 
-    if (type === 'smooth-morph' || !hudCache || typeof document === 'undefined') {
+    if (type === 'smooth-morph' && !fromStack && !toStack && fromSig === toSig) {
       const z = fromZoom === toZoom ? (toZoom ? 1 : 0) : (fromZoom ? (1 - ease) : ease);
 
       ctx.save();
@@ -1019,6 +1180,7 @@
         drawCameraFocusOverlay(ctx, W, H, vr, {
           mobileMode,
           mobileZoom: z >= 0.5,
+          signatureVisible: toSig,
           signatureText,
           socialSignatures,
           channelName,
@@ -1027,11 +1189,34 @@
           modeLabel
         });
         ctx.restore();
+      } else if (toSig) {
+        const minDim = Math.min(W, H);
+        const pad = Math.max(16, Math.round(minDim * 0.03));
+        const sigPx = Math.max(14, Math.round(minDim * 0.019));
+        const hudInset = pad + Math.max(10, Math.round(minDim * 0.012));
+        drawSocialSignatureBadge(ctx, W, H, vr, {
+          mobileMode,
+          mobileZoom: z >= 0.5,
+          signatureText,
+          socialSignatures,
+          sigPx,
+          hudInset
+        });
       }
 
       if (hudCache) hudCache.frameCount++;
       ctx.restore();
       return vr;
+    }
+
+    if (!hudCache || typeof document === 'undefined') {
+      return renderCompositedFrame(ctx, video, {
+        ...opts,
+        stackMobile: toStack,
+        mobileZoom: toZoom,
+        focusFrame: toFocus,
+        signatureVisible: toSig
+      });
     }
 
     const buffers = ensureTransitionBuffers(hudCache, W, H);
@@ -1042,8 +1227,10 @@
       width: W,
       height: H,
       mobileMode,
+      stackMobile: fromStack,
       mobileZoom: fromZoom,
       focusFrame: fromFocus,
+      signatureVisible: fromSig,
       signatureText,
       socialSignatures,
       channelName,
@@ -1059,8 +1246,10 @@
       width: W,
       height: H,
       mobileMode,
+      stackMobile: toStack,
       mobileZoom: toZoom,
       focusFrame: toFocus,
+      signatureVisible: toSig,
       signatureText,
       socialSignatures,
       channelName,
@@ -1075,7 +1264,10 @@
     ctx.save();
     ctx.drawImage(buffers.fromCanvas, 0, 0);
 
-    if (type === 'iris-reveal') {
+    if (type === 'smooth-morph') {
+      ctx.globalAlpha = ease;
+      ctx.drawImage(buffers.toCanvas, 0, 0);
+    } else if (type === 'iris-reveal') {
       const maxR = Math.hypot(W / 2, H / 2);
       const radius = Math.max(1, ease * maxR);
       ctx.save();
@@ -1127,8 +1319,8 @@
     return toRect;
   }
 
-  function getOutputDimensions(video, mobileMode) {
-    if (mobileMode) {
+  function getOutputDimensions(video, mobileMode, stackMobile = false) {
+    if (mobileMode || stackMobile) {
       return { width: MOBILE_WIDTH, height: MOBILE_HEIGHT };
     }
     const vw = (video && video.videoWidth) || 1920;
@@ -1148,8 +1340,10 @@
       afterDone,
       onStatus,
       mobileMode: mobileOverride,
+      stackMobile: stackOverride,
       mobileZoom: zoomOverride,
       focusFrame: focusOverride,
+      signatureVisible: sigVisOverride,
       signatureText: sigOverride
     } = options;
 
@@ -1168,24 +1362,28 @@
 
     const stored = getCaptureSettings();
     const mobileMode = typeof mobileOverride === 'boolean' ? mobileOverride : stored.mobileMode;
+    const stackMobile = typeof stackOverride === 'boolean' ? stackOverride : stored.stackMobile;
+    const isPortraitMode = Boolean(mobileMode || stackMobile);
     const mobileZoom = typeof zoomOverride === 'boolean' ? zoomOverride : stored.mobileZoom;
     const focusFrame = typeof focusOverride === 'boolean' ? focusOverride : stored.focusFrame;
-    const effectiveZoom = Boolean(mobileMode && mobileZoom);
-    const effectiveFocus = Boolean(mobileMode && focusFrame);
+    const effectiveZoom = Boolean(isPortraitMode && mobileZoom);
+    const effectiveFocus = Boolean(isPortraitMode && focusFrame);
+    const sigVisSetting = typeof sigVisOverride === 'boolean' ? sigVisOverride : stored.signatureVisible;
+    const effectiveSignature = Boolean(isPortraitMode && sigVisSetting);
     const signatureText = sigOverride !== undefined ? normalizeSignatureText(sigOverride) : stored.signatureText;
     const socialSignatures = options.socialSignatures
       ? normalizeSocialSignatures(options.socialSignatures, signatureText)
       : stored.socialSignatures;
     const chName = (typeof getChannelName === 'function' ? getChannelName() : channelName) || 'tv_stream';
 
-    const { width, height } = getOutputDimensions(video, mobileMode);
+    const { width, height } = getOutputDimensions(video, mobileMode, stackMobile);
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
 
     let bgCanvas = null;
-    if (mobileMode) {
+    if (isPortraitMode) {
       bgCanvas = document.createElement('canvas');
       bgCanvas.width = 48;
       bgCanvas.height = 85;
@@ -1202,8 +1400,10 @@
         width,
         height,
         mobileMode,
+        stackMobile,
         mobileZoom: effectiveZoom,
         focusFrame: effectiveFocus,
+        signatureVisible: effectiveSignature,
         signatureText,
         socialSignatures,
         channelName: chName,
@@ -1217,7 +1417,8 @@
       const slug = chName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'capture';
       const { stamp } = formatTimestampParts(new Date());
       const tags = [];
-      if (mobileMode) tags.push('mobile');
+      if (stackMobile) tags.push('stackmobile');
+      else if (mobileMode) tags.push('mobile');
       if (effectiveZoom) tags.push('zoom');
       if (effectiveFocus) tags.push('focus');
       const tagPart = tags.length ? `_${tags.join('_')}` : '';
@@ -1231,7 +1432,9 @@
         a.click();
         a.remove();
         if (onStatus) {
-          const label = mobileMode ? `MOBILE ${width}x${height}` : `${width}x${height}`;
+          const label = stackMobile
+            ? `STACK ${width}x${height}`
+            : (mobileMode ? `MOBILE ${width}x${height}` : `${width}x${height}`);
           onStatus(`SAVED ${label}: ${filename}`);
         }
       };
@@ -1315,6 +1518,13 @@
               </div>
               <input type="checkbox" id="tv-rec-cfg-mobile" style="width:18px;height:18px;accent-color:#38bdf8;cursor:pointer;">
             </label>
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:rgba(15,23,42,0.7);border:1px solid rgba(255,255,255,0.07);border-radius:10px;cursor:pointer;">
+              <div>
+                <div style="font-size:0.85rem;font-weight:600;color:#f1f5f9;">StackMobile Mode (Split Top / Bottom 9:16)</div>
+                <div style="font-size:0.72rem;color:#94a3b8;">Left half stacked top, right half stacked bottom (50/15/35 vertical spacing)</div>
+              </div>
+              <input type="checkbox" id="tv-rec-cfg-stack" style="width:18px;height:18px;accent-color:#f59e0b;cursor:pointer;">
+            </label>
             <label id="tv-rec-cfg-zoom-row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:rgba(15,23,42,0.7);border:1px solid rgba(255,255,255,0.07);border-radius:10px;cursor:pointer;">
               <div>
                 <div style="font-size:0.85rem;font-weight:600;color:#f1f5f9;">Mobile Central Zoom</div>
@@ -1328,6 +1538,20 @@
                 <div style="font-size:0.72rem;color:#94a3b8;">Adds camera focus corners, HUD labels &amp; social @signature (requires Mobile Mode)</div>
               </div>
               <input type="checkbox" id="tv-rec-cfg-focus" style="width:18px;height:18px;accent-color:#4ade80;cursor:pointer;">
+            </label>
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:rgba(15,23,42,0.7);border:1px solid rgba(255,255,255,0.07);border-radius:10px;cursor:pointer;">
+              <div>
+                <div style="font-size:0.85rem;font-weight:600;color:#f1f5f9;">Clip Mode (1-Min Auto Split)</div>
+                <div style="font-size:0.72rem;color:#94a3b8;">ON = saves a new clip every 1 min &bull; OFF = records continuous 10 min video</div>
+              </div>
+              <input type="checkbox" id="tv-rec-cfg-clip" style="width:18px;height:18px;accent-color:#14b8a6;cursor:pointer;">
+            </label>
+            <label id="tv-rec-cfg-sig-vis-row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:rgba(15,23,42,0.7);border:1px solid rgba(255,255,255,0.07);border-radius:10px;cursor:pointer;">
+              <div>
+                <div style="font-size:0.85rem;font-weight:600;color:#f1f5f9;">Show Signature Overlay</div>
+                <div style="font-size:0.72rem;color:#94a3b8;">Toggles @signature visibility dynamically on recordings (works live while recording)</div>
+              </div>
+              <input type="checkbox" id="tv-rec-cfg-sig-vis" style="width:18px;height:18px;accent-color:#ec4899;cursor:pointer;">
             </label>
             <div style="display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:rgba(15,23,42,0.7);border:1px solid rgba(255,255,255,0.07);border-radius:10px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -1394,24 +1618,33 @@
     }
 
     const syncModalDependencies = () => {
-      const mobileOn = overlay.querySelector('#tv-rec-cfg-mobile').checked;
+      const mobileOn = overlay.querySelector('#tv-rec-cfg-mobile').checked || overlay.querySelector('#tv-rec-cfg-stack').checked;
       const zoomCb = overlay.querySelector('#tv-rec-cfg-zoom');
       const focusCb = overlay.querySelector('#tv-rec-cfg-focus');
+      const sigVisCb = overlay.querySelector('#tv-rec-cfg-sig-vis');
       const zoomRow = overlay.querySelector('#tv-rec-cfg-zoom-row');
       const focusRow = overlay.querySelector('#tv-rec-cfg-focus-row');
+      const sigVisRow = overlay.querySelector('#tv-rec-cfg-sig-vis-row');
       if (zoomCb) zoomCb.disabled = !mobileOn;
       if (focusCb) focusCb.disabled = !mobileOn;
+      if (sigVisCb) sigVisCb.disabled = !mobileOn;
       if (zoomRow) zoomRow.style.opacity = mobileOn ? '1' : '0.45';
       if (focusRow) focusRow.style.opacity = mobileOn ? '1' : '0.45';
+      if (sigVisRow) sigVisRow.style.opacity = mobileOn ? '1' : '0.45';
     };
 
     const mobileModalCb = overlay.querySelector('#tv-rec-cfg-mobile');
+    const stackModalCb = overlay.querySelector('#tv-rec-cfg-stack');
     mobileModalCb.onchange = syncModalDependencies;
+    stackModalCb.onchange = syncModalDependencies;
 
     const current = getCaptureSettings();
     mobileModalCb.checked = current.mobileMode;
+    stackModalCb.checked = current.stackMobile;
     overlay.querySelector('#tv-rec-cfg-zoom').checked = current.mobileZoom;
     overlay.querySelector('#tv-rec-cfg-focus').checked = current.focusFrame;
+    overlay.querySelector('#tv-rec-cfg-clip').checked = current.clipMode !== false;
+    overlay.querySelector('#tv-rec-cfg-sig-vis').checked = current.signatureVisible !== false;
     overlay.querySelector('#tv-rec-cfg-sig').value = current.signatureText;
     syncModalDependencies();
     for (const p of SOCIAL_PLATFORMS) {
@@ -1431,8 +1664,11 @@
       }
       const updated = setCaptureSettings({
         mobileMode: overlay.querySelector('#tv-rec-cfg-mobile').checked,
+        stackMobile: overlay.querySelector('#tv-rec-cfg-stack').checked,
         mobileZoom: overlay.querySelector('#tv-rec-cfg-zoom').checked,
         focusFrame: overlay.querySelector('#tv-rec-cfg-focus').checked,
+        clipMode: overlay.querySelector('#tv-rec-cfg-clip').checked,
+        signatureVisible: overlay.querySelector('#tv-rec-cfg-sig-vis').checked,
         signatureText: overlay.querySelector('#tv-rec-cfg-sig').value,
         socialSignatures: socialPayload
       });
@@ -1535,8 +1771,13 @@
     if (typeof window !== 'undefined' && storedSec > 0 && storedSec < 59) {
       try { localStorage.setItem('tv_record_segment_sec', '59'); } catch (e) {}
     }
-    const rawSegmentMs = options.segmentDurationMs || (storedSec >= 59 ? storedSec * 1000 : 0) || 59000;
-    const segmentDurationMs = Math.max(59000, rawSegmentMs);
+    const rawSegmentMs = options.segmentDurationMs || (storedSec >= 59 ? storedSec * 1000 : 0) || DEFAULT_CLIP_DURATION_MS;
+    const clipSegmentDurationMs = Math.max(DEFAULT_CLIP_DURATION_MS, rawSegmentMs);
+
+    function getActiveSegmentDurationMs() {
+      const cfg = getCaptureSettings();
+      return getClipSegmentDurationMs(cfg.clipMode, clipSegmentDurationMs);
+    }
 
     let mediaRecorder = null;
     let recordedChunks = [];
@@ -1557,6 +1798,7 @@
     let currentStreamWidth = 0;
     let currentStreamHeight = 0;
     let activeMobileMode = false;
+    let activeStackMobile = false;
     let activeMobileZoom = false;
     let activeFocusFrame = false;
     let recorderOptions = {};
@@ -1639,7 +1881,8 @@
       const w = opts.width || currentStreamWidth || (video && video.videoWidth ? video.videoWidth : 1920);
       const h = opts.height || currentStreamHeight || (video && video.videoHeight ? video.videoHeight : 1080);
       const tags = [];
-      if (opts.mobileMode) tags.push('mobile');
+      if (opts.stackMobile) tags.push('stackmobile');
+      else if (opts.mobileMode) tags.push('mobile');
       if (opts.mobileZoom) tags.push('zoom');
       if (opts.focusFrame) tags.push('focus');
       const tagSuffix = tags.length ? `_${tags.join('_')}` : '';
@@ -1703,6 +1946,7 @@
         width: currentStreamWidth,
         height: currentStreamHeight,
         mobileMode: activeMobileMode,
+        stackMobile: activeStackMobile,
         mobileZoom: activeMobileZoom,
         focusFrame: activeFocusFrame,
         showPreparingStatus: false
@@ -1763,6 +2007,7 @@
                 width: currentStreamWidth,
                 height: currentStreamHeight,
                 mobileMode: activeMobileMode,
+                stackMobile: activeStackMobile,
                 mobileZoom: activeMobileZoom,
                 focusFrame: activeFocusFrame,
                 showPreparingStatus: true
@@ -1840,6 +2085,7 @@
       currentStreamWidth = 0;
       currentStreamHeight = 0;
       activeMobileMode = false;
+      activeStackMobile = false;
       activeMobileZoom = false;
       activeFocusFrame = false;
       if (audioSourceNode) {
@@ -1921,13 +2167,13 @@
     }
 
     async function startCanvasCompositor(captureCfg) {
-      const { width, height } = getOutputDimensions(video, captureCfg.mobileMode);
+      const { width, height } = getOutputDimensions(video, captureCfg.mobileMode, captureCfg.stackMobile);
       renderCanvas = document.createElement('canvas');
       renderCanvas.width = width;
       renderCanvas.height = height;
       const ctx = renderCanvas.getContext('2d', { alpha: false });
 
-      if (captureCfg.mobileMode) {
+      if (captureCfg.mobileMode || captureCfg.stackMobile) {
         renderBgCanvas = document.createElement('canvas');
         renderBgCanvas.width = 48;
         renderBgCanvas.height = 85;
@@ -1949,32 +2195,50 @@
       };
 
       const TRANSITION_DURATION_MS = 480;
-      let prevEffectiveZoom = Boolean(captureCfg.mobileMode && captureCfg.mobileZoom);
-      let prevEffectiveFocus = Boolean(captureCfg.mobileMode && captureCfg.focusFrame);
+      const portraitCanvasLocked = Boolean(captureCfg.mobileMode || captureCfg.stackMobile);
+      let prevEffectiveStack = Boolean(captureCfg.stackMobile);
+      let prevEffectiveZoom = Boolean(portraitCanvasLocked && captureCfg.mobileZoom);
+      let prevEffectiveFocus = Boolean(portraitCanvasLocked && captureCfg.focusFrame);
+      let prevEffectiveSignature = Boolean(portraitCanvasLocked && captureCfg.signatureVisible !== false);
       let activeTransition = null;
 
       const drawTick = () => {
         if (!renderCanvas || !video || video.readyState < 1) return;
         const liveSettings = getCaptureSettings();
-        const effectiveZoom = Boolean(captureCfg.mobileMode && liveSettings.mobileZoom);
-        const effectiveFocus = Boolean(captureCfg.mobileMode && liveSettings.focusFrame);
+        const effectiveStack = Boolean(liveSettings.stackMobile);
+        const effectivePortrait = Boolean(portraitCanvasLocked || liveSettings.mobileMode || effectiveStack);
+        const effectiveZoom = Boolean(effectivePortrait && liveSettings.mobileZoom);
+        const effectiveFocus = Boolean(effectivePortrait && liveSettings.focusFrame);
+        const effectiveSignature = Boolean(effectivePortrait && liveSettings.signatureVisible !== false);
+        if (effectiveStack) activeStackMobile = true;
         if (effectiveZoom) activeMobileZoom = true;
         if (effectiveFocus) activeFocusFrame = true;
 
         const nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-        if (effectiveZoom !== prevEffectiveZoom || effectiveFocus !== prevEffectiveFocus) {
+        if (
+          effectiveStack !== prevEffectiveStack ||
+          effectiveZoom !== prevEffectiveZoom ||
+          effectiveFocus !== prevEffectiveFocus ||
+          effectiveSignature !== prevEffectiveSignature
+        ) {
           const randomType = TRANSITION_TYPES[Math.floor(Math.random() * TRANSITION_TYPES.length)];
           activeTransition = {
             type: randomType,
             startMs: nowMs,
             durationMs: TRANSITION_DURATION_MS,
+            fromStack: prevEffectiveStack,
             fromZoom: prevEffectiveZoom,
             fromFocus: prevEffectiveFocus,
+            fromSignature: prevEffectiveSignature,
+            toStack: effectiveStack,
             toZoom: effectiveZoom,
-            toFocus: effectiveFocus
+            toFocus: effectiveFocus,
+            toSignature: effectiveSignature
           };
+          prevEffectiveStack = effectiveStack;
           prevEffectiveZoom = effectiveZoom;
           prevEffectiveFocus = effectiveFocus;
+          prevEffectiveSignature = effectiveSignature;
         }
 
         const elapsed = sessionStartTs ? (nowMs - sessionStartTs) / 1000 : 0;
@@ -1987,7 +2251,9 @@
         const commonOpts = {
           width,
           height,
-          mobileMode: captureCfg.mobileMode,
+          mobileMode: effectivePortrait,
+          stackMobile: effectiveStack,
+          signatureVisible: effectiveSignature,
           signatureText: liveSettings.signatureText,
           socialSignatures: liveSettings.socialSignatures,
           channelName: (getChannelName && getChannelName()) || 'STREAM',
@@ -2014,8 +2280,10 @@
 
         renderCompositedFrame(ctx, video, {
           ...commonOpts,
+          stackMobile: effectiveStack,
           mobileZoom: effectiveZoom,
-          focusFrame: effectiveFocus
+          focusFrame: effectiveFocus,
+          signatureVisible: effectiveSignature
         });
       };
 
@@ -2134,8 +2402,10 @@
 
         const captureCfg = getCaptureSettings();
         activeMobileMode = captureCfg.mobileMode;
-        activeMobileZoom = Boolean(activeMobileMode && captureCfg.mobileZoom);
-        activeFocusFrame = Boolean(activeMobileMode && captureCfg.focusFrame);
+        activeStackMobile = captureCfg.stackMobile;
+        const activeAnyPortrait = Boolean(activeMobileMode || activeStackMobile);
+        activeMobileZoom = Boolean(activeAnyPortrait && captureCfg.mobileZoom);
+        activeFocusFrame = Boolean(activeAnyPortrait && captureCfg.focusFrame);
 
         let activeVideoTrack = vTracks[0];
         const vSettings = (activeVideoTrack && typeof activeVideoTrack.getSettings === 'function')
@@ -2145,8 +2415,8 @@
         currentStreamHeight = vSettings.height || (video && video.videoHeight) || 1080;
         let streamFps = vSettings.frameRate || 30;
 
-        // Use canvas compositor when Mobile Mode is enabled (Zoom & Focus toggle live during recording)
-        if (activeMobileMode && video && video.videoWidth && video.videoHeight) {
+        // Use canvas compositor when Mobile Mode or StackMobile is enabled (Stack, Zoom & Focus toggle live during recording)
+        if (activeAnyPortrait && video && video.videoWidth && video.videoHeight) {
           try {
             const comp = await startCanvasCompositor(captureCfg);
             activeVideoTrack = comp.videoTrack;
@@ -2157,6 +2427,7 @@
             console.warn('Canvas compositor unavailable (CORS/fallback to raw video):', compErr);
             stopCanvasPipeline();
             activeMobileMode = false;
+            activeStackMobile = false;
             activeMobileZoom = false;
             activeFocusFrame = false;
             if (onStatus) onStatus('FRAME OVERLAY FALLBACK (RAW STREAM)');
@@ -2242,15 +2513,17 @@
 
         const w = currentStreamWidth || (video && video.videoWidth) || 1920;
         const h = currentStreamHeight || (video && video.videoHeight) || 1080;
-        const modeTag = activeMobileMode ? 'MOBILE ' : '';
-        if (onStatus) onStatus(`REC ${modeTag}${currentFormat.toUpperCase()} ● ${w}x${h} (PT 1)`);
+        const modeTag = activeStackMobile ? 'STACK ' : (activeMobileMode ? 'MOBILE ' : '');
+        const durTag = captureCfg.clipMode ? '1M CLIP' : '10M LONG';
+        if (onStatus) onStatus(`REC ${modeTag}${currentFormat.toUpperCase()} ● ${w}x${h} [${durTag}] (PT 1)`);
 
         statusTimer = setInterval(() => {
           if (!recording || stopping) return;
           const totalSec = Math.floor((performance.now() - sessionStartTs) / 1000);
           const segSec = Math.floor((performance.now() - segmentStartTs) / 1000);
+          const activeDurationMs = getActiveSegmentDurationMs();
 
-          if (segSec >= Math.floor(segmentDurationMs / 1000)) {
+          if (segSec >= Math.floor(activeDurationMs / 1000)) {
             rotateSegment();
             return;
           }
@@ -2297,8 +2570,11 @@
   function bindCaptureToolbarControls(opts = {}) {
     const {
       mobileBtn,
+      stackBtn,
       zoomBtn,
       focusBtn,
+      clipBtn,
+      sigToggleBtn,
       sigBtn,
       sigLabel,
       onStatus,
@@ -2308,8 +2584,12 @@
     const syncUI = (cfg = getCaptureSettings()) => {
       const recActive = typeof isRecording === 'function' ? Boolean(isRecording()) : false;
       const mobileOn = Boolean(cfg.mobileMode);
-      const zoomActive = Boolean(mobileOn && cfg.mobileZoom);
-      const focusActive = Boolean(mobileOn && cfg.focusFrame);
+      const stackOn = Boolean(cfg.stackMobile);
+      const clipOn = cfg.clipMode !== false;
+      const anyMobileOn = Boolean(mobileOn || stackOn);
+      const zoomActive = Boolean(anyMobileOn && cfg.mobileZoom);
+      const focusActive = Boolean(anyMobileOn && cfg.focusFrame);
+      const sigVisActive = Boolean(anyMobileOn && cfg.signatureVisible !== false);
 
       if (mobileBtn) {
         mobileBtn.classList.toggle('mobile-active', mobileOn);
@@ -2318,23 +2598,45 @@
           ? 'Mobile Mode ON (9:16 1080×1920 Portrait HQ for mobile view)'
           : 'Mobile Mode OFF (Click to record/capture in 9:16 mobile HQ)';
       }
+      if (stackBtn) {
+        stackBtn.classList.toggle('stack-active', stackOn);
+        stackBtn.disabled = recActive && !anyMobileOn;
+        stackBtn.title = stackOn
+          ? 'StackMobile ON (Left stacked top, Right stacked bottom — 50/15/35 free space)'
+          : 'StackMobile OFF (Click to stack left/right screen vertically in 9:16 mobile view)';
+      }
+      if (clipBtn) {
+        clipBtn.classList.toggle('clip-active', clipOn);
+        clipBtn.title = clipOn
+          ? 'Clip Mode ON (Saves a new clip every 1 minute — click to switch to 10-minute long recording)'
+          : 'Clip Mode OFF (Records long 10-minute video — click to enable 1-minute auto clips)';
+      }
       if (zoomBtn) {
         zoomBtn.classList.toggle('zoom-active', zoomActive);
-        zoomBtn.disabled = !mobileOn;
-        zoomBtn.title = !mobileOn
-          ? 'Central Zoom (Enable Mobile Mode first)'
+        zoomBtn.disabled = !anyMobileOn;
+        zoomBtn.title = !anyMobileOn
+          ? 'Central Zoom (Enable Mobile or StackMobile first)'
           : (zoomActive
-            ? 'Mobile Central Zoom ON (Fills 9:16 frame from center — works live while recording)'
-            : 'Mobile Central Zoom OFF (Proportional center fit — click to centrally zoom, even while recording)');
+            ? 'Central Zoom ON (Fills frame from center — works live while recording)'
+            : 'Central Zoom OFF (Proportional center fit — click to centrally zoom, even while recording)');
       }
       if (focusBtn) {
         focusBtn.classList.toggle('focus-active', focusActive);
-        focusBtn.disabled = !mobileOn;
-        focusBtn.title = !mobileOn
-          ? 'Camera Focus Frame (Enable Mobile Mode first)'
+        focusBtn.disabled = !anyMobileOn;
+        focusBtn.title = !anyMobileOn
+          ? 'Camera Focus Frame (Enable Mobile or StackMobile first)'
           : (focusActive
             ? `Camera Focus Frame ON (Signature: ${cfg.signatureText} — works live while recording)`
             : 'Camera Focus Frame OFF (Click to toggle focus frame, even while recording)');
+      }
+      if (sigToggleBtn) {
+        sigToggleBtn.classList.toggle('sig-active', sigVisActive);
+        sigToggleBtn.disabled = !anyMobileOn;
+        sigToggleBtn.title = !anyMobileOn
+          ? 'Signature Overlay Toggle (Enable Mobile or StackMobile first)'
+          : (sigVisActive
+            ? `Signature Overlay VISIBLE (${formatAtHandle(cfg.signatureText)} — click to hide live while recording)`
+            : 'Signature Overlay HIDDEN (Click to show @signature on video while recording)');
       }
       if (sigLabel) {
         const atSig = formatAtHandle(cfg.signatureText);
@@ -2361,17 +2663,44 @@
       });
     }
 
+    if (stackBtn) {
+      stackBtn.addEventListener('click', () => {
+        const cur = getCaptureSettings();
+        const recActive = typeof isRecording === 'function' && isRecording();
+        if (recActive && !cur.mobileMode && !cur.stackMobile) {
+          if (onStatus) onStatus('STOP DESKTOP RECORDING TO TOGGLE STACKMOBILE');
+          return;
+        }
+        const next = setCaptureSettings({ stackMobile: !cur.stackMobile });
+        syncUI(next);
+        if (onStatus) {
+          onStatus(next.stackMobile ? 'STACKMOBILE ON (LEFT TOP / RIGHT BOTTOM 9:16)' : 'STACKMOBILE OFF');
+        }
+      });
+    }
+
+    if (clipBtn) {
+      clipBtn.addEventListener('click', () => {
+        const cur = getCaptureSettings();
+        const next = setCaptureSettings({ clipMode: !(cur.clipMode !== false) });
+        syncUI(next);
+        if (onStatus) {
+          onStatus(next.clipMode ? 'CLIP MODE ON (SAVES EVERY 1 MIN)' : 'CLIP MODE OFF (10 MIN LONG VIDEO)');
+        }
+      });
+    }
+
     if (zoomBtn) {
       zoomBtn.addEventListener('click', () => {
         const cur = getCaptureSettings();
-        if (!cur.mobileMode) {
-          if (onStatus) onStatus('ENABLE MOBILE MODE TO USE ZOOM');
+        if (!cur.mobileMode && !cur.stackMobile) {
+          if (onStatus) onStatus('ENABLE MOBILE OR STACKMOBILE TO USE ZOOM');
           return;
         }
         const next = setCaptureSettings({ mobileZoom: !cur.mobileZoom });
         syncUI(next);
         if (onStatus) {
-          onStatus(next.mobileZoom ? 'MOBILE CENTRAL ZOOM ON' : 'MOBILE CENTRAL ZOOM OFF (CENTER FIT)');
+          onStatus(next.mobileZoom ? 'CENTRAL ZOOM ON' : 'CENTRAL ZOOM OFF (CENTER FIT)');
         }
       });
     }
@@ -2379,14 +2708,29 @@
     if (focusBtn) {
       focusBtn.addEventListener('click', () => {
         const cur = getCaptureSettings();
-        if (!cur.mobileMode) {
-          if (onStatus) onStatus('ENABLE MOBILE MODE TO USE FOCUS');
+        if (!cur.mobileMode && !cur.stackMobile) {
+          if (onStatus) onStatus('ENABLE MOBILE OR STACKMOBILE TO USE FOCUS');
           return;
         }
         const next = setCaptureSettings({ focusFrame: !cur.focusFrame });
         syncUI(next);
         if (onStatus) {
           onStatus(next.focusFrame ? `CAMERA FOCUS FRAME ON (${next.signatureText})` : 'CAMERA FOCUS FRAME OFF');
+        }
+      });
+    }
+
+    if (sigToggleBtn) {
+      sigToggleBtn.addEventListener('click', () => {
+        const cur = getCaptureSettings();
+        if (!cur.mobileMode && !cur.stackMobile) {
+          if (onStatus) onStatus('ENABLE MOBILE OR STACKMOBILE TO TOGGLE SIGNATURE');
+          return;
+        }
+        const next = setCaptureSettings({ signatureVisible: !(cur.signatureVisible !== false) });
+        syncUI(next);
+        if (onStatus) {
+          onStatus(next.signatureVisible ? `SIGNATURE VISIBLE (${formatAtHandle(next.signatureText)})` : 'SIGNATURE HIDDEN');
         }
       });
     }
@@ -2419,6 +2763,8 @@
 
   const api = {
     DEFAULT_SIGNATURE,
+    DEFAULT_CLIP_DURATION_MS,
+    LONG_RECORD_DURATION_MS,
     MOBILE_WIDTH,
     MOBILE_HEIGHT,
     SOCIAL_PLATFORMS,
@@ -2432,9 +2778,11 @@
     getBestSupportedMimeType,
     getCaptureSettings,
     setCaptureSettings,
+    getClipSegmentDurationMs,
     normalizeSignatureText,
     formatAtHandle,
     normalizeSocialSignatures,
+    computeStackMobileLayout,
     renderCompositedFrame,
     renderCompositedTransition,
     captureVideoSnapshot,

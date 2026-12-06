@@ -1000,13 +1000,13 @@
             <video disablePictureInPicture disableRemotePlayback class="player-video" id="video-3" playsinline autoplay muted></video>
             <div class="player-overlay">
                 <div class="player-header">
-                    <span class="channel-tag"><span class="channel-num">CH 04</span> <span class="tag-name">CNBC Bajar</span></span>
+                    <span class="channel-tag"><span class="channel-num">CH 04</span> <span class="tag-name">ET Now</span></span>
                     <button class="feed-toggle-btn" id="feed-toggle-3" onclick="toggleFeedPower(event, 3)">ONLINE</button>
                     <span class="status-badge" id="status-3">CONNECTING</span>
                 </div>
                 <div class="player-footer">
                     <div class="channel-info">
-                        <span class="channel-name" id="name-3">CNBC Bajar Gujarat</span>
+                        <span class="channel-name" id="name-3">ET Now</span>
                     </div>
                     <div class="audio-indicator" id="audio-indicator-3" onclick="toggleAudioMute(event, 3)" title="Toggle Mute/Unmute">
                         <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
@@ -1092,12 +1092,12 @@
                     <div class="slot-card" data-slot="3">
                         <div class="slot-header">
                             <span class="slot-label">Slot 04</span>
-                            <span class="slot-name-preview" id="slot-name-preview-3">CNBC Bajar</span>
+                            <span class="slot-name-preview" id="slot-name-preview-3">ET Now</span>
                         </div>
                         <div class="slot-inputs">
                             <div class="form-group">
                                 <label>Channel Name</label>
-                                <input type="text" class="form-input" id="input-name-3" placeholder="e.g. CNBC Bajar Gujarat">
+                                <input type="text" class="form-input" id="input-name-3" placeholder="e.g. ET Now">
                             </div>
                             <div class="form-group">
                                 <label>Logo URL</label>
@@ -1156,9 +1156,9 @@
                     logo: "https://xstreamcp-assets-msp.streamready.in/assets/LIVETV/LIVECHANNEL/LIVETV_LIVETVCHANNEL_NDTV_PROFIT_PRIME/images/LOGO_HD/image.png"
                 },
                 {
-                    name: "CNBC Bajar Gujarat (Business)",
-                    url: "https://n18syndication.akamaized.net/bpk-tv/CNBC_Bazaar_NW18_MOB/output01/master.m3u8",
-                    logo: "https://jiotvimages.cdn.jio.com/dare_images/images/CNBC_Bajar.png"
+                    name: "ET Now (Business)",
+                    url: "https://dztlhgid9me95.cloudfront.net/live-tv/Vidgyor/etnow/etnow_master.m3u8",
+                    logo: "https://jiotvimages.cdn.jio.com/dare_images/images/ET_Now.png"
                 }
             ]
         };
@@ -1186,7 +1186,17 @@
             const saved = localStorage.getItem('iptv_deck_config');
             if (saved) {
                 try {
-                    config = JSON.parse(saved);
+                    const parsed = JSON.parse(saved);
+                    if (parsed && Array.isArray(parsed.channels) && parsed.channels[3] &&
+                        parsed.channels[3].url === "https://n18syndication.akamaized.net/bpk-tv/CNBC_Bazaar_NW18_MOB/output01/master.m3u8") {
+                        parsed.channels[3] = {
+                            name: "ET Now (Business)",
+                            url: "https://dztlhgid9me95.cloudfront.net/live-tv/Vidgyor/etnow/etnow_master.m3u8",
+                            logo: "https://jiotvimages.cdn.jio.com/dare_images/images/ET_Now.png"
+                        };
+                        localStorage.setItem('iptv_deck_config', JSON.stringify(parsed));
+                    }
+                    config = parsed;
                 } catch (e) {
                     console.error('Error loading config from localStorage', e);
                 }
@@ -1615,7 +1625,8 @@
                 presets = [
                     { name: "CNBC Awaaz", url: "https://n18syndication.akamaized.net/bpk-tv/CNBC_Awaaz_NW18_MOB/output01/master.m3u8", logo: "https://jiotvimages.cdn.jio.com/dare_images/images/CNBCAwaaz.png", category: "Business" },
                     { name: "Zee Business", url: "https://dwby15d04agvq.cloudfront.net/index_5.m3u8", logo: "https://dtil.tmsimg.com/assets/GNLZZGG00230YYJ.png?lock=720x540", category: "Business" },
-                    { name: "NDTV Profit", url: "https://ndtvprofit.akamaized.net/hls/live/2107404/ndtvprofit/chunklist_5.m3u8", logo: "https://xstreamcp-assets-msp.streamready.in/assets/LIVETV/LIVECHANNEL/LIVETV_LIVETVCHANNEL_NDTV_PROFIT_PRIME/images/LOGO_HD/image.png", category: "Business" }
+                    { name: "NDTV Profit", url: "https://ndtvprofit.akamaized.net/hls/live/2107404/ndtvprofit/chunklist_5.m3u8", logo: "https://xstreamcp-assets-msp.streamready.in/assets/LIVETV/LIVECHANNEL/LIVETV_LIVETVCHANNEL_NDTV_PROFIT_PRIME/images/LOGO_HD/image.png", category: "Business" },
+                    { name: "ET Now", url: "https://dztlhgid9me95.cloudfront.net/live-tv/Vidgyor/etnow/etnow_master.m3u8", logo: "https://jiotvimages.cdn.jio.com/dare_images/images/ET_Now.png", category: "Business" }
                 ];
                 displayPresets(presets);
             }
@@ -1801,9 +1812,9 @@
                                     logo: "https://xstreamcp-assets-msp.streamready.in/assets/LIVETV/LIVECHANNEL/LIVETV_LIVETVCHANNEL_NDTV_PROFIT_PRIME/images/LOGO_HD/image.png"
                                 },
                                 {
-                                    name: "CNBC Bajar Gujarat (Business)",
-                                    url: "https://n18syndication.akamaized.net/bpk-tv/CNBC_Bazaar_NW18_MOB/output01/master.m3u8",
-                                    logo: "https://jiotvimages.cdn.jio.com/dare_images/images/CNBC_Bajar.png"
+                                    name: "ET Now (Business)",
+                                    url: "https://dztlhgid9me95.cloudfront.net/live-tv/Vidgyor/etnow/etnow_master.m3u8",
+                                    logo: "https://jiotvimages.cdn.jio.com/dare_images/images/ET_Now.png"
                                 }
                             ]
                         };

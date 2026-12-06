@@ -447,8 +447,11 @@
         .btn.eco-active { border-color: #4ade80 !important; color: #4ade80 !important; }
         .btn:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
         .btn.mobile-active { background: linear-gradient(135deg, rgba(2, 132, 199, 0.45), rgba(3, 105, 161, 0.45)) !important; border-color: #38bdf8 !important; color: #ffffff !important; box-shadow: 0 0 12px rgba(56, 189, 248, 0.45); }
+        .btn.stack-active { background: linear-gradient(135deg, rgba(217, 119, 6, 0.5), rgba(180, 83, 9, 0.5)) !important; border-color: #f59e0b !important; color: #ffffff !important; box-shadow: 0 0 12px rgba(245, 158, 11, 0.45); }
+        .btn.clip-active { background: linear-gradient(135deg, rgba(13, 148, 136, 0.45), rgba(15, 118, 110, 0.45)) !important; border-color: #2dd4bf !important; color: #ffffff !important; box-shadow: 0 0 12px rgba(45, 212, 191, 0.4); }
         .btn.zoom-active { background: linear-gradient(135deg, rgba(124, 58, 237, 0.45), rgba(91, 33, 182, 0.45)) !important; border-color: #c084fc !important; color: #ffffff !important; box-shadow: 0 0 12px rgba(192, 132, 252, 0.45); }
         .btn.focus-active { background: linear-gradient(135deg, rgba(5, 150, 105, 0.45), rgba(6, 95, 70, 0.45)) !important; border-color: #4ade80 !important; color: #ffffff !important; box-shadow: 0 0 12px rgba(74, 222, 128, 0.4); }
+        .btn.sig-active { background: linear-gradient(135deg, rgba(219, 39, 119, 0.45), rgba(157, 23, 77, 0.45)) !important; border-color: #f472b6 !important; color: #ffffff !important; box-shadow: 0 0 12px rgba(244, 114, 182, 0.4); }
 
         /* Prevent iframe clicks from absorbing triggers while in grid mode */
         .iframe-shield {
@@ -945,6 +948,10 @@
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
                 <span>MOBILE</span>
             </button>
+            <button id="rec-stack-btn" class="btn" title="StackMobile Mode (Split Left Top / Right Bottom 9:16)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="8" rx="1.5"></rect><rect x="4" y="13" width="16" height="8" rx="1.5"></rect></svg>
+                <span>STACK</span>
+            </button>
             <button id="rec-zoom-btn" class="btn" title="Mobile Central Zoom (Fills 9:16 frame from center)">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>
                 <span>ZOOM</span>
@@ -952,6 +959,13 @@
             <button id="rec-focus-btn" class="btn" title="Camera Focus Labeled Frame">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><circle cx="12" cy="12" r="3"></circle></svg>
                 <span>FOCUS</span>
+            </button>
+            <button id="rec-clip-btn" class="btn" title="Clip Mode (ON: 1 min clips / OFF: 10 min long video)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="20" y1="4" x2="8.12" y2="15.88"></line><line x1="14.47" y1="14.48" x2="20" y2="20"></line><line x1="8.12" y1="8.12" x2="12" y2="12"></line></svg>
+                <span>CLIP</span>
+            </button>
+            <button id="rec-sig-toggle-btn" class="btn" title="Show / Hide Signature Overlay While Recording">
+                <span>SIG</span>
             </button>
             <button id="rec-sig-btn" class="btn" title="Configure Signature Text (Default: mux)" style="border-color: rgba(56, 189, 248, 0.45); color: #38bdf8;">
                 <span id="rec-sig-label">@mux</span>
@@ -1687,8 +1701,11 @@
             if (window.TVVideoRecorder && window.TVVideoRecorder.bindCaptureToolbarControls) {
                 captureControls = window.TVVideoRecorder.bindCaptureToolbarControls({
                     mobileBtn: document.getElementById('rec-mobile-btn'),
+                    stackBtn: document.getElementById('rec-stack-btn'),
                     zoomBtn: document.getElementById('rec-zoom-btn'),
                     focusBtn: document.getElementById('rec-focus-btn'),
+                    clipBtn: document.getElementById('rec-clip-btn'),
+                    sigToggleBtn: document.getElementById('rec-sig-toggle-btn'),
                     sigBtn: document.getElementById('rec-sig-btn'),
                     sigLabel: document.getElementById('rec-sig-label'),
                     onStatus: msg => showBadge(msg),

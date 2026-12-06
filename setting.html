@@ -344,13 +344,27 @@
                     </label>
                 </div>
 
+                <div class="app-toggle-row">
+                    <div class="app-info">
+                        <span class="app-name">
+                            ⬛ StackMobile Mode (Split Top / Bottom 9:16)
+                            <span class="status-badge disabled" id="badge-rec-stack">OFF</span>
+                        </span>
+                        <span class="app-key">Splits video vertically: left half stacked top, right half stacked bottom with 50/15/35 free margin layout</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="rec-setting-stack">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
                 <div class="app-toggle-row" id="row-rec-zoom">
                     <div class="app-info">
                         <span class="app-name">
                             🔍 Mobile Central Zoom
                             <span class="status-badge disabled" id="badge-rec-zoom">OFF</span>
                         </span>
-                        <span class="app-key">Centrally zooms video to fill 9:16 frame instead of proportional center fit (requires Mobile Mode)</span>
+                        <span class="app-key">Centrally zooms video to fill frame instead of proportional center fit (requires Mobile or StackMobile)</span>
                     </div>
                     <label class="switch">
                         <input type="checkbox" id="rec-setting-zoom">
@@ -364,10 +378,38 @@
                             🎯 Camera Focus Labeled Frame
                             <span class="status-badge disabled" id="badge-rec-focus">OFF</span>
                         </span>
-                        <span class="app-key">Overlays a camera focus viewfinder frame, HUD labels, and signature text on recordings &amp; snapshots (requires Mobile Mode)</span>
+                        <span class="app-key">Overlays a camera focus viewfinder frame, HUD labels, and signature text on recordings &amp; snapshots (requires Mobile or StackMobile)</span>
                     </div>
                     <label class="switch">
                         <input type="checkbox" id="rec-setting-focus">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="app-toggle-row">
+                    <div class="app-info">
+                        <span class="app-name">
+                            ✂️ Clip Mode (1-Min Auto Split)
+                            <span class="status-badge enabled" id="badge-rec-clip">ON</span>
+                        </span>
+                        <span class="app-key">ON saves a new clip every 1 minute (default); OFF records a continuous 10-minute video</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="rec-setting-clip" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="app-toggle-row" id="row-rec-sig-vis">
+                    <div class="app-info">
+                        <span class="app-name">
+                            🏷️ Show Signature Overlay
+                            <span class="status-badge enabled" id="badge-rec-sig-vis">ON</span>
+                        </span>
+                        <span class="app-key">Show or hide @signature overlay dynamically while recording (requires Mobile or StackMobile)</span>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="rec-setting-sig-vis" checked>
                         <span class="slider"></span>
                     </label>
                 </div>
@@ -559,19 +601,28 @@
                 ? recApi.getCaptureSettings()
                 : {
                     mobileMode: localStorage.getItem('tv_record_mobile_mode') === '1',
+                    stackMobile: localStorage.getItem('tv_record_stack_mobile') === '1',
                     mobileZoom: localStorage.getItem('tv_record_mobile_zoom') === '1',
                     focusFrame: localStorage.getItem('tv_record_focus_frame') === '1',
+                    clipMode: localStorage.getItem('tv_record_clip_mode') !== '0',
+                    signatureVisible: localStorage.getItem('tv_record_sig_visible') !== '0',
                     signatureText: localStorage.getItem('tv_record_signature') || 'mux',
                     socialSignatures: {}
                 };
 
             const mobileEl = document.getElementById('rec-setting-mobile');
+            const stackEl = document.getElementById('rec-setting-stack');
             const zoomEl = document.getElementById('rec-setting-zoom');
             const focusEl = document.getElementById('rec-setting-focus');
+            const clipEl = document.getElementById('rec-setting-clip');
+            const sigVisEl = document.getElementById('rec-setting-sig-vis');
             const sigEl = document.getElementById('rec-setting-signature');
             if (mobileEl) mobileEl.checked = Boolean(cfg.mobileMode);
+            if (stackEl) stackEl.checked = Boolean(cfg.stackMobile);
             if (zoomEl) zoomEl.checked = Boolean(cfg.mobileZoom);
             if (focusEl) focusEl.checked = Boolean(cfg.focusFrame);
+            if (clipEl) clipEl.checked = cfg.clipMode !== false;
+            if (sigVisEl) sigVisEl.checked = cfg.signatureVisible !== false;
             if (sigEl) sigEl.value = cfg.signatureText || 'mux';
 
             const socialGrid = document.getElementById('social-signatures-grid');
@@ -606,37 +657,65 @@
 
         function updateCaptureBadges() {
             const mobileEl = document.getElementById('rec-setting-mobile');
+            const stackEl = document.getElementById('rec-setting-stack');
             const zoomEl = document.getElementById('rec-setting-zoom');
             const focusEl = document.getElementById('rec-setting-focus');
+            const clipEl = document.getElementById('rec-setting-clip');
+            const sigVisEl = document.getElementById('rec-setting-sig-vis');
             const zoomRow = document.getElementById('row-rec-zoom');
             const focusRow = document.getElementById('row-rec-focus');
+            const sigVisRow = document.getElementById('row-rec-sig-vis');
             const mobileBadge = document.getElementById('badge-rec-mobile');
+            const stackBadge = document.getElementById('badge-rec-stack');
             const zoomBadge = document.getElementById('badge-rec-zoom');
             const focusBadge = document.getElementById('badge-rec-focus');
+            const clipBadge = document.getElementById('badge-rec-clip');
+            const sigVisBadge = document.getElementById('badge-rec-sig-vis');
             const mobileOn = Boolean(mobileEl && mobileEl.checked);
+            const stackOn = Boolean(stackEl && stackEl.checked);
+            const anyMobileOn = mobileOn || stackOn;
             if (mobileBadge && mobileEl) {
                 mobileBadge.textContent = mobileOn ? 'ON' : 'OFF';
                 mobileBadge.className = `status-badge ${mobileOn ? 'enabled' : 'disabled'}`;
             }
-            if (zoomEl) zoomEl.disabled = !mobileOn;
-            if (focusEl) focusEl.disabled = !mobileOn;
-            if (zoomRow) zoomRow.style.opacity = mobileOn ? '1' : '0.45';
-            if (focusRow) focusRow.style.opacity = mobileOn ? '1' : '0.45';
+            if (stackBadge && stackEl) {
+                stackBadge.textContent = stackOn ? 'ON' : 'OFF';
+                stackBadge.className = `status-badge ${stackOn ? 'enabled' : 'disabled'}`;
+            }
+            if (clipBadge && clipEl) {
+                const on = clipEl.checked;
+                clipBadge.textContent = on ? 'ON (1M)' : 'OFF (10M)';
+                clipBadge.className = `status-badge ${on ? 'enabled' : 'disabled'}`;
+            }
+            if (zoomEl) zoomEl.disabled = !anyMobileOn;
+            if (focusEl) focusEl.disabled = !anyMobileOn;
+            if (sigVisEl) sigVisEl.disabled = !anyMobileOn;
+            if (zoomRow) zoomRow.style.opacity = anyMobileOn ? '1' : '0.45';
+            if (focusRow) focusRow.style.opacity = anyMobileOn ? '1' : '0.45';
+            if (sigVisRow) sigVisRow.style.opacity = anyMobileOn ? '1' : '0.45';
             if (zoomBadge && zoomEl) {
-                const on = mobileOn && zoomEl.checked;
+                const on = anyMobileOn && zoomEl.checked;
                 zoomBadge.textContent = on ? 'ON' : 'OFF';
                 zoomBadge.className = `status-badge ${on ? 'enabled' : 'disabled'}`;
             }
             if (focusBadge && focusEl) {
-                const on = mobileOn && focusEl.checked;
+                const on = anyMobileOn && focusEl.checked;
                 focusBadge.textContent = on ? 'ON' : 'OFF';
                 focusBadge.className = `status-badge ${on ? 'enabled' : 'disabled'}`;
+            }
+            if (sigVisBadge && sigVisEl) {
+                const on = anyMobileOn && sigVisEl.checked;
+                sigVisBadge.textContent = on ? 'ON' : 'OFF';
+                sigVisBadge.className = `status-badge ${on ? 'enabled' : 'disabled'}`;
             }
         }
 
         document.getElementById('rec-setting-mobile').addEventListener('change', updateCaptureBadges);
+        document.getElementById('rec-setting-stack').addEventListener('change', updateCaptureBadges);
         document.getElementById('rec-setting-zoom').addEventListener('change', updateCaptureBadges);
         document.getElementById('rec-setting-focus').addEventListener('change', updateCaptureBadges);
+        document.getElementById('rec-setting-clip').addEventListener('change', updateCaptureBadges);
+        document.getElementById('rec-setting-sig-vis').addEventListener('change', updateCaptureBadges);
         document.getElementById('apply-all-rec-sig-btn').addEventListener('click', () => {
             const recApi = window.TVVideoRecorder || {};
             const sigEl = document.getElementById('rec-setting-signature');
@@ -682,8 +761,11 @@
 
             // Save recording & capture settings
             const mobileChecked = document.getElementById('rec-setting-mobile').checked;
+            const stackChecked = document.getElementById('rec-setting-stack').checked;
             const zoomChecked = document.getElementById('rec-setting-zoom').checked;
             const focusChecked = document.getElementById('rec-setting-focus').checked;
+            const clipChecked = document.getElementById('rec-setting-clip').checked;
+            const sigVisChecked = document.getElementById('rec-setting-sig-vis').checked;
             const sigRaw = document.getElementById('rec-setting-signature').value;
             const recApi = window.TVVideoRecorder || {};
             const socialPayload = {};
@@ -698,8 +780,11 @@
             if (recApi.setCaptureSettings) {
                 const saved = recApi.setCaptureSettings({
                     mobileMode: mobileChecked,
+                    stackMobile: stackChecked,
                     mobileZoom: zoomChecked,
                     focusFrame: focusChecked,
+                    clipMode: clipChecked,
+                    signatureVisible: sigVisChecked,
                     signatureText: sigRaw,
                     socialSignatures: socialPayload
                 });
